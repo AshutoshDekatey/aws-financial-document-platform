@@ -12,7 +12,7 @@ implementations remain intact.
 
 | Milestone | Capability | Acceptance before moving on |
 |---|---|---|
-| M1 (implemented) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
+| M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
 | M2 (planned) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 (planned) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
@@ -129,7 +129,8 @@ the exact selected provider versions in its own lock file.
 
 - Python offline tests exercise validation, replay, conditional insertion,
   conflict retry and permission error propagation with an in-memory S3 fake.
-- Terraform CLI/provider validation and live AWS acceptance are **pending owner
-  execution**. The earlier SAM files were not changed.
+- Terraform init, validate, plan, apply, acceptance and teardown passed in the
+  owner's AWS account on 2026-12-30. See [M1 evidence](evidence/m1.md).
+  The earlier SAM files were not changed.
 - Share only the `M1_ACCEPTANCE=` and `M1_CLEANUP=` markers, or the redacted
-  error output. Do not mark M1 complete until both pass.
+  error output. Both passed during the owner test.

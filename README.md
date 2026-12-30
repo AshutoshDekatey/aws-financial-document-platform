@@ -1,6 +1,6 @@
 # AWS Intelligent Financial Document Pipeline
 
-**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) is implemented; owner acceptance is pending. The previous SAM-based v0.2 implementation is documented below.
+**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. The previous SAM-based v0.2 implementation is documented below.
 
 ## v0.2 (AWS SAM)
 

@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.3.0 — M1 implemented, live AWS acceptance pending (2026-12-30)
+## 0.3.0 — M1 live AWS acceptance passed (2026-12-30)
 
 - Added an isolated Terraform sandbox (encrypted/private S3, scoped IAM, Lambda, log group).
 - Added bounded UTF-8 intake and atomic SHA-256 receipt deduplication.
 - Added owner-run, account-checked plan/apply, five-invocation acceptance and scoped teardown with explicit absence checks.
-- 18 offline tests passed; Terraform validation and live deployment pending owner execution.
+- 18 offline tests passed; owner verified Terraform validation, all five live Lambda invocations, and complete destruction of eight resources.
 - Preserved the v0.1 and v0.2 SAM implementations.
 
 ## 0.2.0 — pending live acceptance
