@@ -4,7 +4,7 @@
 
 - Recorded partial live M2 evidence: 21 resources applied and destroyed; first text invoice accepted; Textract subscription blocked the full test.
 - Added explicit --text-only mode with no Textract client or runtime permission, live image review, two real text invoices, and scoped acceptance evidence.
-- 42 offline tests passed. Full Textract acceptance remains blocked; text-only live acceptance pending.
+- 42 offline tests passed. Full Textract acceptance remains blocked; text-only live acceptance and destruction of 21 resources passed.
 
 ## 0.3.0 — M2 implemented, live AWS verification pending (2026-12-30)
 

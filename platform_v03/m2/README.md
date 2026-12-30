@@ -165,4 +165,4 @@ customer data, permanent credentials or account identifiers are committed.
 
 ## Status
 
-M2 infrastructure deployment and teardown and the first text workflow were verified by the owner. Textract was blocked by the account plan. The complete acceptance run (either full or explicitly text-only scope) remains pending. No AWS deployment was made by ChatGPT.
+The owner verified the complete text-only acceptance and cleanup: six native events, one manual replay, two accepted documents, three review messages, three real Bedrock usage records and 21 destroyed resources. See [live evidence](../evidence/m2-text-only.md). Native Textract remains implemented but unverified because of account entitlement. No AWS deployment was made by ChatGPT.
