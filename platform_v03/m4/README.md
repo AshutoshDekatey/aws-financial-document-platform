@@ -1,9 +1,8 @@
 # M4 — Operational reliability, CloudWatch and delivery checks
 
-**Status: implemented; local Python tests passed; live AWS acceptance pending.**
-M1, M2 text-only and M3 text-only passed in the owner's AWS account. M4
-is the last planned milestone. It uses the same integrated AWS stack and
-adds observable recovery and credential-free CI. No OCR claim is made.
+**Status: live AWS text-only recovery, acceptance and cleanup passed (2026-12-31).**
+All four planned milestones have now passed within the verified text-only scope.
+The corrected GitHub Actions checks also passed. See [M4 owner evidence](../evidence/m4.md) and [project ELI5 guide](../ELI5.md). No OCR claim is made.
 
 ## Mental model (ELI5)
 
@@ -63,7 +62,10 @@ The corrected test records these differences only as diagnostics; it requires
 the next native job (without any bookmark reset) to read exactly both new
 document IDs, not the baseline invoice. If the effective checkpoint really
 advanced incorrectly, that source audit still fails. Historical metadata is
-not exposed in the markers, only change flags.
+not exposed in the markers, only change flags. The successful rerun confirmed
+that the serialized payload stayed unchanged while run ID, version and attempt
+changed. The next real Glue run correctly re-read the two new invoices; this
+proves effective source selection, not byte-level metadata invariance.
 
 The workflow-failed alarm is configured, not intentionally fired. The
 controlled Glue failure demonstrates one specific post-publish boundary; this

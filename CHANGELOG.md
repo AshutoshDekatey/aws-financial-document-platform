@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — All four milestones live verified (2026-12-31)
+
+- Owner live M4 recovery and acceptance passed: Glue SUCCEEDED/FAILED/SUCCEEDED; input counts 1, 2, 2 without bookmark reset; exact three curated objects and reconciled USD/EUR totals; baseline unchanged.
+- Observed actual Glue fault log, custom metric, Glue and worker-error alarm transitions, 15 Lambda invocations, one Lambda error, four successful workflows, three configured alarms and five dashboard widgets.
+- All 16 scoped cleanup checks passed; 44 Terraform resources destroyed. Both CI workflows passed for the tested correction revision (68 platform_v03 offline tests plus Terraform validation).
+- Completed the end-to-end ELI5 guide, milestone evidence and scope reconciliation. Textract OCR remains unverified; delivery remains owner-approved, and no production scale or exact-once model invocation claims are made.
+
+
 ## 0.3.0 — M4 bookmark verification correction (2026-12-30)
 
 - Owner run confirmed baseline native Glue, actual review routing, expected post-publication failure with fault journal, and all 16 cleanup checks. Recovery and monitoring acceptance were not reached.

@@ -47,14 +47,16 @@ This milestone does not yet use S3 versioning or automatic processing-lease
 recovery; an overwritten/deleted source fails closed instead of silently
 processing different bytes. Concurrent duplicate events return IN_FLIGHT while
 one owner processes; terminal replays return DUPLICATE. A stuck processing
-owner requires recovery (M4). External AI calls are not guaranteed exactly
+owner requires operator investigation/recovery; automatic claim-lease recovery
+remains outside the verified M4 Glue recovery scope. External AI calls are not guaranteed exactly
 once if a call succeeds before its artifact is committed; normal duplicates
 skip the AI task, and stored candidate artifacts avoid repeated calls.
 
 Review message IDs are deterministic and FIFO deduplication protects retries
 within the SQS five-minute window; consumers must still be idempotent.
 The EventBridge DLQ is separate from business review and configured/checked
-empty here; forced delivery failure and recovery belong to M4. The JSON
+empty here; a forced EventBridge delivery failure and DLQ replay drill are
+not part of the verified M4 Glue recovery scope. The JSON
 contract is a bounded invoice schema, not general financial document
 understanding. Source-label checks compare explicitly labeled monetary values,
 and Decimal validates all arithmetic. They do not guarantee arbitrary LLM

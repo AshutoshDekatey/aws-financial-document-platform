@@ -1,6 +1,6 @@
 # AWS Intelligent Financial Document Pipeline
 
-**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. [M2](platform_v03/m2/README.md) passed the text-only live scope (EventBridge, Step Functions, Bedrock, DynamoDB, SQS); native Textract is blocked/unverified. [M3](platform_v03/m3/README.md) adds incremental Glue PySpark, Parquet, Athena and a status API; live text-only acceptance and scoped teardown passed. [M4](platform_v03/m4/README.md) adds controlled Glue failure recovery, native CloudWatch monitoring and credential-free CI; live acceptance pending. The previous SAM-based v0.2 implementation is documented below.
+**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. [M2](platform_v03/m2/README.md) passed the text-only live scope (EventBridge, Step Functions, Bedrock, DynamoDB, SQS); native Textract is blocked/unverified. [M3](platform_v03/m3/README.md) adds incremental Glue PySpark, Parquet, Athena and a status API; live text-only acceptance and scoped teardown passed. [M4](platform_v03/m4/README.md) passed controlled Glue failure recovery, real CloudWatch monitoring and complete teardown. **All four milestones are live verified within the text-only scope.** [Read the end-to-end ELI5 guide](platform_v03/ELI5.md) and [final M4 evidence](platform_v03/evidence/m4.md). The previous SAM-based v0.2 implementation is documented below.
 
 ## v0.2 (AWS SAM)
 
@@ -20,4 +20,4 @@ Upload a synthetic invoice or receipt to S3. EventBridge starts a Standard Step 
 | [Security](docs/SECURITY.md) | Data handling and IAM permissions |
 | [Version history](CHANGELOG.md) | v0.2 changes and the [v0.1 deployment](docs/legacy-v0.1/deployment.md) |
 
-Use a new stack name such as `finance-v02`. The original text-only pipeline and its scripts remain available with `template-v0.1.yaml`. This project uses synthetic data and has no payment execution. Live AWS results are pending until the acceptance checks run in the deployment account.
+Use a new stack name such as `finance-v02`. The original text-only pipeline and its scripts remain available with `template-v0.1.yaml`. This project uses synthetic data and has no payment execution. The legacy SAM v0.2 acceptance is distinct from the verified v0.3 Terraform path.

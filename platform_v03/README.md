@@ -8,6 +8,10 @@ customer documents.
 This is a distinct Terraform implementation; the earlier SAM v0.1 and v0.2
 implementations remain intact.
 
+**Completed: all four milestones live-verified in AWS, text-only scope (2026-12-31).** Native Textract is implemented but not verified. GitHub Actions Python/Terraform checks passed; delivery is owner-approved.
+
+[Start here: ELI5 end-to-end walkthrough](ELI5.md) · [Final M4 live evidence](evidence/m4.md)
+
 ## Roadmap and gates
 
 | Milestone | Capability | Acceptance before moving on |
@@ -15,15 +19,15 @@ implementations remain intact.
 | M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
 | M2 ([live verified — text-only; Textract blocked](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 ([live verified — text-only](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
-| M4 ([implemented; live pending](m4/README.md)) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
+| M4 ([live verified — text-only](m4/README.md)) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
 
-The final intended flow:
+The verified text-only flow (optional, unverified OCR shown as a dashed branch):
 ```mermaid
 flowchart LR
     S3[S3 incoming] --> E[EventBridge]
     E --> SF[Step Functions]
     SF --> L[Lambda]
-    L --> T[Textract]
+    L -. optional OCR, not live verified .-> T[Textract]
     L --> B[Bedrock]
     SF --> D[DynamoDB status]
     SF --> R[S3 validated]
@@ -34,6 +38,9 @@ flowchart LR
     C --> A[Athena]
     P --> A
     D --> API[API Gateway and Lambda]
+    L --> CW[CloudWatch logs and metrics]
+    G --> CW
+    CW --> AL[Alarms and dashboard]
 ```
 M1 deliberately uses a direct synchronous Lambda invocation; its acceptance receipt is not extracted invoice data. M2 implements the real EventBridge workflow, with [its own runbook and live acceptance](m2/README.md).
 
@@ -41,9 +48,9 @@ M1 deliberately uses a direct synchronous Lambda invocation; its acceptance rece
 
 [Runbook and acceptance checks](m3/README.md). M3 reuses the live text-only M2 workflow, then runs native Glue PySpark, Athena queries and an IAM-authenticated status API. Owner live acceptance and all 13 cleanup checks passed. See [M3 evidence](evidence/m3.md).
 
-## M4: current milestone
+## M4: live verified
 
-[Operational reliability runbook](m4/README.md): fail a real Glue run after partial publication, prove the bookmark remains intact, recover without a reset, reconcile Athena, and verify real CloudWatch metrics and alarms. GitHub Actions runs credential-free checks; deployment is still owner-approved. Live acceptance pending.
+[Operational reliability runbook](m4/README.md): fail a real Glue run after partial publication, prove the effective checkpoint by exact source selection, recover without a reset, reconcile Athena, and verify real CloudWatch metrics and alarms. GitHub Actions runs credential-free checks; deployment is still owner-approved. Live recovery, acceptance and all 16 cleanup checks passed; 44 Terraform resources destroyed. See [M4 evidence](evidence/m4.md).
 
 ## M1: run from WSL
 
@@ -141,3 +148,5 @@ the exact selected provider versions in its own lock file.
   The earlier SAM files were not changed.
 - Share only the `M1_ACCEPTANCE=` and `M1_CLEANUP=` markers, or the redacted
   error output. Both passed during the owner test. M2 passed the complete explicitly text-only live acceptance and cleanup; see [evidence](evidence/m2-text-only.md). Textract remains blocked and unverified.
+
+- M3 and M4 live acceptance and cleanup passed; see [M3](evidence/m3.md) and [M4](evidence/m4.md). The corrected 68-test CI and Terraform validation passed on the tested revision.
