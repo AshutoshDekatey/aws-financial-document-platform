@@ -13,7 +13,7 @@ implementations remain intact.
 | Milestone | Capability | Acceptance before moving on |
 |---|---|---|
 | M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
-| M2 (planned) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
+| M2 ([implemented — live test pending](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 (planned) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
 
@@ -35,8 +35,7 @@ flowchart LR
     P --> A
     D --> API[API Gateway and Lambda]
 ```
-M1 deliberately uses a direct synchronous Lambda invocation instead of the
-EventBridge workflow. The acceptance receipt is not yet extracted invoice data.
+M1 deliberately uses a direct synchronous Lambda invocation; its acceptance receipt is not extracted invoice data. M2 implements the real EventBridge workflow, with [its own runbook and live acceptance](m2/README.md).
 
 ## M1: run from WSL
 
@@ -133,4 +132,4 @@ the exact selected provider versions in its own lock file.
   owner's AWS account on 2026-12-30. See [M1 evidence](evidence/m1.md).
   The earlier SAM files were not changed.
 - Share only the `M1_ACCEPTANCE=` and `M1_CLEANUP=` markers, or the redacted
-  error output. Both passed during the owner test.
+  error output. Both passed during the owner test. M2 live verification remains pending.

@@ -1,0 +1,331 @@
+{
+  "Comment": "M2 financial intake; separate review vs infrastructure failures",
+  "StartAt": "Initialize",
+  "TimeoutSeconds": 300,
+  "States": {
+    "Initialize": {
+      "Type": "Pass",
+      "Parameters": {
+        "event.$": "$",
+        "owner.$": "$$.Execution.Id"
+      },
+      "Next": "Claim"
+    },
+    "Claim": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "claim",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.claim",
+      "Next": "RouteClaim",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.failure",
+          "Next": "OperationalFailure"
+        }
+      ]
+    },
+    "RouteClaim": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.claim.result.status",
+          "StringEquals": "DUPLICATE",
+          "Next": "Duplicate"
+        },
+        {
+          "Variable": "$.claim.result.status",
+          "StringEquals": "IN_FLIGHT",
+          "Next": "InFlight"
+        },
+        {
+          "Variable": "$.claim.result.status",
+          "StringEquals": "CLAIMED",
+          "Next": "Normalize"
+        }
+      ],
+      "Default": "Review"
+    },
+    "Normalize": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "normalize",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.normalized",
+      "Next": "RouteNormalize",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.failure",
+          "Next": "OperationalFailure"
+        }
+      ]
+    },
+    "RouteNormalize": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.normalized.result.status",
+          "StringEquals": "NORMALIZED",
+          "Next": "Extract"
+        }
+      ],
+      "Default": "Review"
+    },
+    "Extract": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "extract",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.extraction",
+      "Next": "RouteExtraction",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.failure",
+          "Next": "OperationalFailure"
+        }
+      ]
+    },
+    "RouteExtraction": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.extraction.result.status",
+          "StringEquals": "EXTRACTED",
+          "Next": "Validate"
+        }
+      ],
+      "Default": "Review"
+    },
+    "Validate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "validate",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.validation",
+      "Next": "RouteValidation",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.failure",
+          "Next": "OperationalFailure"
+        }
+      ]
+    },
+    "RouteValidation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.validation.result.status",
+          "StringEquals": "ACCEPTED",
+          "Next": "Accepted"
+        }
+      ],
+      "Default": "Review"
+    },
+    "Review": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "review",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.review",
+      "Next": "Reviewed",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.failure",
+          "Next": "OperationalFailure"
+        }
+      ]
+    },
+    "Reviewed": {
+      "Type": "Pass",
+      "OutputPath": "$.review.result",
+      "End": true
+    },
+    "Accepted": {
+      "Type": "Pass",
+      "OutputPath": "$.validation.result",
+      "End": true
+    },
+    "Duplicate": {
+      "Type": "Pass",
+      "OutputPath": "$.claim.result",
+      "End": true
+    },
+    "InFlight": {
+      "Type": "Pass",
+      "OutputPath": "$.claim.result",
+      "End": true
+    },
+    "OperationalFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "TimeoutSeconds": 65,
+      "Parameters": {
+        "FunctionName": "${worker_arn}",
+        "Payload": {
+          "op": "failure",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "result.$": "$.Payload"
+      },
+      "ResultPath": "$.operational",
+      "Next": "Failed",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientStageError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ]
+    },
+    "Failed": {
+      "Type": "Fail",
+      "Error": "DocumentProcessingFailure",
+      "Cause": "Operational failure; inspect the scoped review queue and execution history"
+    }
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — M2 implemented, live AWS verification pending (2026-12-30)
+
+- Added a separate disposable Terraform root for EventBridge, Standard Step Functions, Lambda, DynamoDB, SQS review/delivery DLQ, S3 and IAM.
+- Added immutable ETag-pinned ingestion, atomic content claims, Textract raster OCR, direct Nova Micro Converse, strict financial validation and replay-safe results.
+- Added native ASL and regional model preflight, controlled transient retry, five actual-event cases, manual replay, scoped cleanup and exact resource absence audit.
+- 39 offline tests passed, including M1. Terraform/provider validation and live M2 service acceptance remain pending owner execution.
+
 ## 0.3.0 — M1 live AWS acceptance passed (2026-12-30)
 
 - Added an isolated Terraform sandbox (encrypted/private S3, scoped IAM, Lambda, log group).
