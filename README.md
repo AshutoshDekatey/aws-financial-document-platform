@@ -1,6 +1,6 @@
 # AWS Intelligent Financial Document Pipeline
 
-**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. [M2](platform_v03/m2/README.md) passed the text-only live scope (EventBridge, Step Functions, Bedrock, DynamoDB, SQS); native Textract is blocked/unverified. The previous SAM-based v0.2 implementation is documented below.
+**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. [M2](platform_v03/m2/README.md) passed the text-only live scope (EventBridge, Step Functions, Bedrock, DynamoDB, SQS); native Textract is blocked/unverified. [M3](platform_v03/m3/README.md) adds incremental Glue PySpark, Parquet, Athena and a status API; live acceptance is pending. The previous SAM-based v0.2 implementation is documented below.
 
 ## v0.2 (AWS SAM)
 

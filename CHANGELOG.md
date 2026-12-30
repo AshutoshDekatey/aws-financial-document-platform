@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — M3 implemented, live AWS verification pending (2026-12-30)
+
+- Reuse native text-only M2 events to create actual Bedrock-validated source records; no simulated extraction outputs.
+- Provision Glue 5.0 Spark ETL, native bookmarks, partitioned Parquet, Glue Catalog, Athena workgroup and IAM-authenticated read-only HTTP API via Terraform.
+- Added exact incremental/replay acceptance, minor-unit reconciliation, API authorization checks and scoped teardown.
+- 54 Python offline tests passed. Native Terraform/provider validation, Glue execution, Athena and API acceptance are pending owner execution.
+
 ## 0.3.0 — M2 account-compatible OCR-disabled acceptance (2026-12-30)
 
 - Recorded partial live M2 evidence: 21 resources applied and destroyed; first text invoice accepted; Textract subscription blocked the full test.
