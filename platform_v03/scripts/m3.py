@@ -47,12 +47,12 @@ def make_config(region, account, run_id):
             "intake":m2.make_config(region,account,run_id)}
 
 
-def ingest(config, run_dir, number, vendor, qty, unit, subtotal, tax, total, day, currency):
+def ingest(config, run_dir, number, vendor, qty, unit, subtotal, tax, total, day, currency, *, source_name=None):
     text = m2.invoice_text(vendor,number,qty,unit,subtotal,subtotal,tax,total)
     text = text.replace("Invoice date: 2026-01-01","Invoice date: "+day).replace("Currency: USD","Currency: "+currency)
     path = run_dir / (number+".txt")
     path.write_text(text)
-    _, result = m2.case(config["intake"],"incoming/"+number+".txt",path)
+    _, result = m2.case(config["intake"],"incoming/"+(source_name or number+".txt"),path)
     require(result["status"]=="ACCEPTED" and result["ocr_used"] is False,
             "Live M2 text extraction not accepted")
     doc = m2.get_json(config["intake"],result["output_key"],run_dir)
@@ -257,7 +257,7 @@ def stop_compute(config):
                 aws(config,"athena","stop-query-execution","--query-execution-id",q)
 
 
-def cleanup(run_dir,config):
+def cleanup(run_dir,config, *, extra_checks=None, marker_name="M3_CLEANUP"):
     require(m1.identity(config["region"])==config["account_id"],"Account changed; refusing cleanup")
     stop_compute(config)
     m1.tf(run_dir/"m3","destroy","-auto-approve","-input=false")
@@ -283,12 +283,14 @@ def cleanup(run_dir,config):
             "logs_absent":all(not aws(config,"logs","describe-log-groups","--log-group-name-prefix",prefix).get("logGroups",[])
                               for prefix in ("/aws/lambda/"+i,"/aws/lambda/"+n,"/"+n+"/glue")),
         }
+        if extra_checks is not None:
+            checks.update(extra_checks(config))
         if all(checks.values()):
             break
         time.sleep(5)
     marker={"status":"PASS" if all(checks.values()) else "UNVERIFIED","checks":checks}
     (run_dir/"cleanup.json").write_text(json.dumps(marker,indent=2)+"\n")
-    print("M3_CLEANUP="+json.dumps(marker,sort_keys=True),flush=True)
+    print(marker_name+"="+json.dumps(marker,sort_keys=True),flush=True)
     require(all(checks.values()),"Cleanup not fully verified; retain local state")
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — M4 implemented, live verification pending (2026-12-30)
+
+- Add a Terraform monitoring overlay with CloudWatch log metric filter, three alarms and an operations dashboard.
+- Exercise real M2 workflow retry and SQS review; deliberately fail native Glue after one new publication and before bookmark commit, then recover both new documents without resetting the bookmark.
+- Require exact Athena totals, canonical key/ETag checks, IAM status API checks, actual CloudWatch logs, native metrics, log-derived custom metric, real alarm transitions and scoped resource absence.
+- Add credential-free GitHub Actions tests and Terraform validation. Deployment remains owner-approved with no AWS credentials in CI.
+- 66 platform_v03 Python offline tests passed. Terraform provider validation, GitHub Actions and live M4 execution await verification.
+
+
 ## 0.3.0 — M3 live AWS acceptance passed (2026-12-30)
 
 - Owner verified three real native Glue runs with source counts 2, 1, 3; native bookmark, untouched older files, replay-safe curated objects, Athena reconciliation, two catalog partitions and IAM HTTP API checks passed.

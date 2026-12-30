@@ -1,0 +1,40 @@
+name: v0.3 engineering checks
+on:
+  push:
+    paths:
+      - 'platform_v03/**'
+      - '.github/workflows/platform-v03.yml'
+  pull_request:
+    paths:
+      - 'platform_v03/**'
+      - '.github/workflows/platform-v03.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline contracts and failure recovery
+        run: python -m unittest discover -s platform_v03/tests -v
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Validate Terraform roots (no AWS credentials or apply)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/v03-m4"
+          PYTHONPATH=platform_v03/scripts python -c 'import os; from pathlib import Path; import m4; m4.prepare(Path(os.environ["RUNNER_TEMP"])/"v03-m4")'
+          for root in platform_v03/infra platform_v03/m2/infra platform_v03/m3/infra "${RUNNER_TEMP}/v03-m4/m3/infra"; do
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate -no-color
+          done

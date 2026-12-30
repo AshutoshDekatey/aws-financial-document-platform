@@ -15,7 +15,7 @@ implementations remain intact.
 | M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
 | M2 ([live verified — text-only; Textract blocked](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 ([live verified — text-only](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
-| M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
+| M4 ([implemented; live pending](m4/README.md)) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
 
 The final intended flow:
 ```mermaid
@@ -40,6 +40,10 @@ M1 deliberately uses a direct synchronous Lambda invocation; its acceptance rece
 ## M3: live verified
 
 [Runbook and acceptance checks](m3/README.md). M3 reuses the live text-only M2 workflow, then runs native Glue PySpark, Athena queries and an IAM-authenticated status API. Owner live acceptance and all 13 cleanup checks passed. See [M3 evidence](evidence/m3.md).
+
+## M4: current milestone
+
+[Operational reliability runbook](m4/README.md): fail a real Glue run after partial publication, prove the bookmark remains intact, recover without a reset, reconcile Athena, and verify real CloudWatch metrics and alarms. GitHub Actions runs credential-free checks; deployment is still owner-approved. Live acceptance pending.
 
 ## M1: run from WSL
 

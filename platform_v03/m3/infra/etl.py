@@ -106,6 +106,18 @@ def ensure_partition(glue, bucket, database, table, descriptor, row):
             "Existing catalog partition definition differs")
 
 
+def fault_after_publish(s3, bucket, attempt, count, row, enabled):
+    """Opt-in sandbox fault: journal one actual publication, then fail before commit."""
+    if not enabled:
+        return
+    marker = {"attempt": attempt, "input_records": count,
+              "published_document_id": row["document_id"], "phase": "AFTER_PUBLISH_BEFORE_BOOKMARK"}
+    s3.put_object(Bucket=bucket, Key=f"audit/{attempt}-fault.json",
+                  Body=json.dumps(marker).encode(), ContentType="application/json")
+    print("M4_CONTROLLED_FAILURE " + attempt, flush=True)
+    raise RuntimeError("M4_CONTROLLED_FAILURE " + attempt)
+
+
 def main():
     import boto3
     from awsglue.context import GlueContext
@@ -114,9 +126,18 @@ def main():
     from pyspark.context import SparkContext
     from pyspark.sql import functions as F, types as T
 
-    args = getResolvedOptions(sys.argv, ["JOB_NAME", "bucket", "database", "table", "attempt"])
+    options = ["JOB_NAME", "bucket", "database", "table", "attempt"]
+    if any(x == "--demo_fault_after_publish" or x.startswith("--demo_fault_after_publish=") for x in sys.argv):
+        options.append("demo_fault_after_publish")
+    args = getResolvedOptions(sys.argv, options)
+    fault = args.get("demo_fault_after_publish", "0")
+    require(fault in {"0", "1"}, "Invalid demo fault setting")
     bucket, database, table, attempt = (args[k] for k in ("bucket", "database", "table", "attempt"))
     require(re.fullmatch("[a-f0-9]{16}", attempt), "Invalid attempt ID")
+    if fault == "1":
+        require(re.fullmatch(r"adp-m2-[a-f0-9]{16}", bucket)
+                and args["JOB_NAME"] == "adp-m3-" + bucket.removeprefix("adp-m2-"),
+                "Failure injection allowed only in a synthetic named sandbox")
     context = GlueContext(SparkContext.getOrCreate())
     spark = context.spark_session
     job = Job(context)
@@ -148,6 +169,7 @@ def main():
            .write.mode("errorifexists").parquet("s3://" + bucket + "/" + staging))
         publish(s3, bucket, staging, row)
         ensure_partition(glue, bucket, database, table, descriptor, row)
+        fault_after_publish(s3, bucket, attempt, count, row, fault == "1")
     # If publication or partition registration failed, don't advance checkpoint.
     job.commit()
     marker = {"attempt":attempt, "input_records":count, "published_records":len(rows),
