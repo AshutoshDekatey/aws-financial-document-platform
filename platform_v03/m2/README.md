@@ -86,6 +86,30 @@ five minutes for S3 EventBridge notification activation, so the runner waits
 310 seconds after provisioning before uploading. Expected run length includes
 that wait plus provisioning, the actual workflow executions and deletion.
 
+### Account-compatible text-only mode
+
+The first live run on 2026-12-30 provisioned and destroyed all 21 resources,
+accepted the first text invoice, then encountered Textract
+`SubscriptionRequiredException` during the image workflow. This is an account
+service entitlement restriction, not a verified OCR failure in the image or
+code. See [partial live evidence](../evidence/m2-initial.md).
+
+For an account without Textract access, explicitly select:
+
+```bash
+python3 platform_v03/scripts/m2.py run --region us-east-1 --text-only
+```
+
+The Lambda has no Textract permission or client in this mode. Images are routed
+to SQS review with `OCR_DISABLED_BY_ACCOUNT` rather than sent to Bedrock or
+silently accepted. A separate real text invoice provides the second accepted
+document. All other acceptance checks remain mandatory. Expected scoped result:
+`mode: LIVE_AWS_TEXT_ONLY`, `textract_verified: false`, six native events,
+two accepted documents, three review messages, five DynamoDB records, three
+live Bedrock usage records, and one manual replay. This is **not** a live
+Textract verification; the original default full test remains available for an
+authorized account. Do not upgrade the account simply to run this test.
+
 ### Live acceptance
 
 | Case | Expected evidence |
@@ -141,6 +165,4 @@ customer data, permanent credentials or account identifiers are committed.
 
 ## Status
 
-M2 code and offline tests are implemented. Terraform/provider validation,
-native ASL validation, live Bedrock/Textract execution and teardown remain
-pending owner verification. No AWS deployment was made by ChatGPT.
+M2 infrastructure deployment and teardown and the first text workflow were verified by the owner. Textract was blocked by the account plan. The complete acceptance run (either full or explicitly text-only scope) remains pending. No AWS deployment was made by ChatGPT.

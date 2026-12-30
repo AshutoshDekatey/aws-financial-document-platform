@@ -67,6 +67,11 @@ variable "model_id" {
   }
 }
 
+variable "ocr_enabled" {
+  type    = bool
+  default = true
+}
+
 resource "aws_dynamodb_table" "documents" {
   name         = local.name
   billing_mode = "PAY_PER_REQUEST"
@@ -110,16 +115,15 @@ resource "aws_iam_role_policy" "worker" {
   role = aws_iam_role.worker.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       { Effect = "Allow", Action = ["s3:ListBucket"], Resource = aws_s3_bucket.documents.arn },
       { Effect = "Allow", Action = ["s3:GetObject"], Resource = ["${aws_s3_bucket.documents.arn}/incoming/*", "${aws_s3_bucket.documents.arn}/work/*", "${aws_s3_bucket.documents.arn}/validated/*"] },
       { Effect = "Allow", Action = ["s3:PutObject"], Resource = ["${aws_s3_bucket.documents.arn}/work/*", "${aws_s3_bucket.documents.arn}/validated/*"] },
       { Effect = "Allow", Action = ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem"], Resource = aws_dynamodb_table.documents.arn },
       { Effect = "Allow", Action = ["bedrock:InvokeModel"], Resource = "arn:aws:bedrock:${var.aws_region}::foundation-model/${var.model_id}" },
-      { Effect = "Allow", Action = ["textract:DetectDocumentText"], Resource = "*" },
       { Effect = "Allow", Action = ["sqs:SendMessage"], Resource = aws_sqs_queue.review.arn },
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.worker.arn}:*" }
-    ]
+    ], var.ocr_enabled ? [{ Effect = "Allow", Action = ["textract:DetectDocumentText"], Resource = "*" }] : [])
   })
 }
 
@@ -145,6 +149,7 @@ resource "aws_lambda_function" "worker" {
       DOCUMENT_TABLE  = aws_dynamodb_table.documents.name
       REVIEW_QUEUE    = aws_sqs_queue.review.url
       MODEL_ID        = var.model_id
+      OCR_ENABLED     = var.ocr_enabled ? "1" : "0"
       # Dedicated synthetic retry test; not intended for production deployment.
       DEMO_RETRY      = "1"
     }

@@ -60,6 +60,7 @@ class Services:
     queue: str
     model: str
     demo_retry: bool = False
+    ocr_enabled: bool = True
 
     def read(self, key, etag=None, ceiling=MAX_BYTES):
         options = {"Bucket": self.bucket, "Key": key}
@@ -210,6 +211,8 @@ def normalize(state, svc):
         except UnicodeDecodeError:
             return review_result("INVALID_UTF8")
     else:
+        if not svc.ocr_enabled:
+            return review_result("OCR_DISABLED_BY_ACCOUNT")
         if not (raw.startswith(b"\x89PNG\r\n\x1a\n") or raw.startswith(b"\xff\xd8")):
             return review_result("INVALID_IMAGE")
         try:
@@ -342,8 +345,9 @@ def lambda_handler(event, context):
     from botocore.config import Config
     config = Config(connect_timeout=5, read_timeout=40, retries={"total_max_attempts": 1})
     svc = Services(boto3.client("s3", config=config), boto3.client("dynamodb",config=config),
-                   boto3.client("bedrock-runtime",config=config), boto3.client("textract",config=config),
+                   boto3.client("bedrock-runtime",config=config),
+                   boto3.client("textract",config=config) if os.environ.get("OCR_ENABLED", "1") == "1" else None,
                    boto3.client("sqs",config=config), os.environ["DOCUMENT_BUCKET"],
                    os.environ["DOCUMENT_TABLE"], os.environ["REVIEW_QUEUE"], os.environ["MODEL_ID"],
-                   os.environ.get("DEMO_RETRY") == "1")
+                   os.environ.get("DEMO_RETRY") == "1", os.environ.get("OCR_ENABLED", "1") == "1")
     return dispatch(event, svc)

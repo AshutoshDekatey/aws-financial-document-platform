@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"m2"/"infra"/"lambda"))
@@ -179,6 +180,30 @@ class M2Test(unittest.TestCase):
         result=self.full(state)
         self.assertTrue(result["ocr_used"])
         self.assertEqual(self.textract.calls,1)
+
+    def test_disabled_ocr_routes_image_to_review_without_service_calls(self):
+        self.svc.ocr_enabled=False
+        self.svc.textract=None
+        state=self.claimed(key="incoming/a.png",raw=b"\x89PNG\r\n\x1a\nimage")
+        self.assertEqual(self.stage(state,"normalized",normalize),
+                         {"status":"REVIEW_REQUIRED","reason":"OCR_DISABLED_BY_ACCOUNT"})
+        result=review(state,self.svc)
+        self.assertEqual(result["status"],"REVIEW_REQUIRED")
+        self.assertEqual(result["reason"],"OCR_DISABLED_BY_ACCOUNT")
+        self.assertEqual(self.bedrock.calls,0)
+        self.assertEqual(self.textract.calls,0)
+        self.assertEqual(len(self.queue.messages),1)
+        self.assertFalse(any(k.startswith("validated/") for k in self.s3.objects))
+        self.assertEqual(self.full(self.claimed(key="incoming/normal.txt"))["status"],"ACCEPTED")
+
+    def test_native_ocr_subscription_error_not_silently_skipped(self):
+        state=self.claimed(key="incoming/a.png",raw=b"\x89PNG\r\n\x1a\nimage")
+        def blocked(**kwargs):
+            raise AwsError("SubscriptionRequiredException")
+        with mock.patch.object(self.textract,"detect_document_text",side_effect=blocked):
+            with self.assertRaises(AwsError):
+                normalize(state,self.svc)
+        self.assertEqual(self.bedrock.calls,0)
 
     def test_unsupported_no_model_review_idempotent(self):
         state=self.claimed(key="incoming/a.csv",raw=b"csv")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — M2 account-compatible OCR-disabled acceptance (2026-12-30)
+
+- Recorded partial live M2 evidence: 21 resources applied and destroyed; first text invoice accepted; Textract subscription blocked the full test.
+- Added explicit --text-only mode with no Textract client or runtime permission, live image review, two real text invoices, and scoped acceptance evidence.
+- 42 offline tests passed. Full Textract acceptance remains blocked; text-only live acceptance pending.
+
 ## 0.3.0 — M2 implemented, live AWS verification pending (2026-12-30)
 
 - Added a separate disposable Terraform root for EventBridge, Standard Step Functions, Lambda, DynamoDB, SQS review/delivery DLQ, S3 and IAM.

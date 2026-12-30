@@ -35,6 +35,18 @@ class M2RunnerTest(unittest.TestCase):
             verify.assert_not_called()
             cleanup.assert_not_called()
 
+    def test_text_only_persists_explicit_ocr_disabled_flag(self):
+        with TemporaryDirectory() as directory, \
+             patch.object(m2,"RUNS",Path(directory)), \
+             patch.object(m2,"preflight",return_value="111111111111"), \
+             patch.object(m2.m1,"tf"), \
+             patch("builtins.input",return_value="NO"):
+            m2.run("us-east-1",False,text_only=True)
+            run_dir=next(Path(directory).iterdir())
+            import json
+            self.assertEqual(json.loads((run_dir/"config.json").read_text())["text_only"],True)
+            self.assertEqual(json.loads((run_dir/"infra"/"terraform.auto.tfvars.json").read_text())["ocr_enabled"],False)
+
     def test_failed_apply_runs_cleanup(self):
         def tf(_dir,action,*args):
             if action=="apply":

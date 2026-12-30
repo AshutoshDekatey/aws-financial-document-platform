@@ -13,7 +13,7 @@ implementations remain intact.
 | Milestone | Capability | Acceptance before moving on |
 |---|---|---|
 | M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
-| M2 ([implemented — live test pending](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
+| M2 ([partial live test — Textract blocked; explicit text-only mode available](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 (planned) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
 
@@ -132,4 +132,4 @@ the exact selected provider versions in its own lock file.
   owner's AWS account on 2026-12-30. See [M1 evidence](evidence/m1.md).
   The earlier SAM files were not changed.
 - Share only the `M1_ACCEPTANCE=` and `M1_CLEANUP=` markers, or the redacted
-  error output. Both passed during the owner test. M2 live verification remains pending.
+  error output. Both passed during the owner test. M2 first text execution and teardown passed; full acceptance stopped at the Textract entitlement error. See [partial evidence](evidence/m2-initial.md) and [text-only mode](m2/README.md).

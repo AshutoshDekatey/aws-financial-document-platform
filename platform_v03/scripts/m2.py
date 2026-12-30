@@ -141,6 +141,7 @@ def case(config, key, path):
 
 
 def verify(config, run_dir):
+    text_only = config.get("text_only", False)
     print("Waiting 310 seconds for S3 EventBridge notification propagation (AWS documents ~5 minutes).", flush=True)
     for seconds in (60,60,60,60,60,10):
         time.sleep(seconds)
@@ -167,7 +168,23 @@ def verify(config, run_dir):
     require(overwritten.returncode != 0 and ("PreconditionFailed" in overwritten.stderr or "412" in overwritten.stderr),
             "Immutable input overwrite did not fail")
     image_execution, image_result = case(config,"incoming/invoice.png",image)
-    require(image_result["status"]=="ACCEPTED" and image_result["ocr_used"] is True, "Image OCR/extraction failed")
+    image_review = None
+    if text_only:
+        require(image_result["status"]=="REVIEW_REQUIRED" and image_result["reason"]=="OCR_DISABLED_BY_ACCOUNT",
+                f"Image was not safely routed to manual review: {image_result}")
+        require("Extract" not in history(config,image_execution)[0], "Disabled OCR image entered model stage")
+        image_review = image_result
+        # Actual second text invoice, not invented OCR output. Preserve two accepted
+        # financial documents for the subsequent Glue/Parquet milestone.
+        second = run_dir/"invoice2.txt"
+        second.write_text(invoice_text("Delta Office Supplies","IMG-002","2","12.50","25.00","25.00","2.50","27.50"))
+        _, second_result = case(config,"incoming/invoice2.txt",second)
+        require(second_result["status"]=="ACCEPTED" and second_result["ocr_used"] is False,
+                "Second text intake failed")
+    else:
+        require(image_result["status"]=="ACCEPTED" and image_result["ocr_used"] is True,
+                "Image OCR/extraction failed")
+        second_result = image_result
     _, invalid_result = case(config,"incoming/bad.txt",invalid)
     require(invalid_result["status"]=="REVIEW_REQUIRED" and invalid_result["reason"] in
             {"TOTAL_ARITHMETIC","SOURCE_AMOUNT_MISMATCH","LINE_ARITHMETIC"},
@@ -177,16 +194,16 @@ def verify(config, run_dir):
             "Unsupported extension not rejected")
     require("Extract" not in history(config,unsupported_execution)[0], "Unsupported input invoked model")
     before = get_json(config,text_result["output_key"],run_dir)
-    image_doc = get_json(config,image_result["output_key"],run_dir)
+    image_doc = get_json(config,second_result["output_key"],run_dir)
     for doc, expected in [(before,{"vendor":"Northwind Office","invoice_number":"TXT-001","invoice_date":"2026-01-01","currency":"USD","subtotal_minor":3000,"tax_minor":300,"total_minor":3300,"ocr_used":False}),
-                          (image_doc,{"vendor":"Delta Office Supplies","invoice_number":"IMG-002","invoice_date":"2026-01-02","currency":"USD","subtotal_minor":2500,"tax_minor":250,"total_minor":2750,"ocr_used":True})]:
+                          (image_doc,{"vendor":"Delta Office Supplies","invoice_number":"IMG-002","invoice_date":"2026-01-01" if text_only else "2026-01-02","currency":"USD","subtotal_minor":2500,"tax_minor":250,"total_minor":2750,"ocr_used":not text_only})]:
         require(all(doc.get(k)==v for k,v in expected.items()), f"Extracted record differs from synthetic ground truth: {doc}")
         require(doc["model_id"]==MODEL and len(doc["line_items"])==1, "Expected model and line item")
     require(before["line_items"][0]["amount_minor"]==3000 and before["line_items"][0]["unit_price_minor"]==1000,
             "Text line item mismatch")
     require(image_doc["line_items"][0]["amount_minor"]==2500 and image_doc["line_items"][0]["unit_price_minor"]==1250,
             "Image line item mismatch")
-    ids = [text_result["document_id"],image_result["document_id"],invalid_result["document_id"]]
+    ids = [text_result["document_id"],second_result["document_id"],invalid_result["document_id"]]
     usage=[]
     for doc in ids:
         candidate=get_json(config,f"work/{doc}/candidate.json",run_dir)
@@ -194,8 +211,9 @@ def verify(config, run_dir):
                 and candidate["input_tokens"]>0 and isinstance(candidate.get("output_tokens"),int)
                 and candidate["output_tokens"]>0, "Live Bedrock token usage missing")
         usage.append({"input_tokens":candidate["input_tokens"],"output_tokens":candidate["output_tokens"]})
-    normalized=get_json(config,f"work/{image_result['document_id']}/text.json",run_dir)
-    require(normalized["ocr_used"] and "IMG-002" in normalized["text"], "Textract output missing image invoice number")
+    if not text_only:
+        normalized=get_json(config,f"work/{image_result['document_id']}/text.json",run_dir)
+        require(normalized["ocr_used"] and "IMG-002" in normalized["text"], "Textract output missing image invoice number")
     dup_execution, dup=case(config,"incoming/copy.txt",valid)
     require(dup=={"status":"DUPLICATE","document_id":text_result["document_id"],"original_status":"ACCEPTED"},
             f"Content duplicate claim failed: {dup}")
@@ -209,17 +227,21 @@ def verify(config, run_dir):
     require(get_json(config,text_result["output_key"],run_dir)==before,"Replay altered accepted record")
     table=aws(config,"dynamodb","scan","--table-name",name,"--consistent-read")
     rows={r["document_id"]["S"]:r for r in table["Items"]}
-    require(len(rows)==4 and {r["status"]["S"] for r in rows.values()}=={"ACCEPTED","REVIEW_REQUIRED"},
+    expected_rows = 5 if text_only else 4
+    expected_reviews = 3 if text_only else 2
+    require(len(rows)==expected_rows and {r["status"]["S"] for r in rows.values()}=={"ACCEPTED","REVIEW_REQUIRED"},
             f"Unexpected DynamoDB statuses: {[(r['status']['S']) for r in rows.values()]}")
     require(rows[text_result["document_id"]].get("demo_retry",{}).get("S")=="1","Retry marker missing")
     require(sum(r["status"]["S"]=="ACCEPTED" for r in rows.values())==2,"Expected two accepted records")
     listing=aws(config,"s3api","list-objects-v2","--bucket",name,"--prefix","validated/")
-    require({o["Key"] for o in listing.get("Contents",[])}=={text_result["output_key"],image_result["output_key"]},
+    require({o["Key"] for o in listing.get("Contents",[])}=={text_result["output_key"],second_result["output_key"]},
             "Unexpected validated objects")
     review_url=queue_url(config,"-review.fifo")
-    review_messages=receive_reviews(config,review_url,2)
-    require({(m["document_id"],m["status"]) for m in review_messages}==
-            {(invalid_result["document_id"],"REVIEW_REQUIRED"),(unsupported["document_id"],"REVIEW_REQUIRED")},
+    review_messages=receive_reviews(config,review_url,expected_reviews)
+    expected_messages={(invalid_result["document_id"],"REVIEW_REQUIRED"),(unsupported["document_id"],"REVIEW_REQUIRED")}
+    if image_review is not None:
+        expected_messages.add((image_review["document_id"],"REVIEW_REQUIRED"))
+    require({(m["document_id"],m["status"]) for m in review_messages}==expected_messages,
             "SQS review message IDs/statuses differ")
     delivery_url=queue_url(config,"-delivery")
     delivery_arn=aws(config,"sqs","get-queue-attributes","--queue-url",delivery_url,"--attribute-names","QueueArn")["Attributes"]["QueueArn"]
@@ -228,11 +250,13 @@ def verify(config, run_dir):
             "Delivery DLQ not configured")
     require(not aws(config,"sqs","receive-message","--queue-url",delivery_url,"--wait-time-seconds","2").get("Messages"),
             "EventBridge delivery DLQ contains failures")
-    marker={"status":"PASS","mode":"LIVE_AWS","native_event_cases":5,"manual_replay_cases":1,
-            "accepted_documents":2,"review_required":2,"duplicate_executions_checked":2,
-            "ddb_rows":4,"bedrock_usage_records":3,"bedrock_tokens":usage,
-            "textract_verified":True,"controlled_retry_verified":True,"immutable_input_verified":True,
-            "review_queue_messages_verified":2,"delivery_dlq_configured_empty":True}
+    marker={"status":"PASS","mode":"LIVE_AWS_TEXT_ONLY" if text_only else "LIVE_AWS",
+            "native_event_cases":6 if text_only else 5,"manual_replay_cases":1,
+            "accepted_documents":2,"review_required":expected_reviews,"duplicate_executions_checked":2,
+            "ddb_rows":expected_rows,"bedrock_usage_records":3,"bedrock_tokens":usage,
+            "textract_verified":not text_only,"image_review_verified":text_only,
+            "controlled_retry_verified":True,"immutable_input_verified":True,
+            "review_queue_messages_verified":expected_reviews,"delivery_dlq_configured_empty":True}
     (run_dir/"acceptance.json").write_text(json.dumps(marker,indent=2)+"\n")
     print("M2_ACCEPTANCE="+json.dumps(marker,sort_keys=True),flush=True)
 
@@ -286,7 +310,7 @@ def cleanup(run_dir,config):
     require(all(checks.values()),"Cleanup not fully verified; retain local state")
 
 
-def run(region,keep):
+def run(region,keep,text_only=False):
     account=preflight(region)
     run_id=secrets.token_hex(8)
     run_dir=RUNS/("m2-"+run_id)
@@ -294,15 +318,17 @@ def run(region,keep):
     shutil.copytree(PLATFORM/"m2"/"infra",run_dir/"infra",
         ignore=shutil.ignore_patterns("__pycache__","*.pyc",".terraform","*.tfstate*","*.zip","*.tfvars*",".terraform.lock.hcl"))
     config=make_config(region,account,run_id)
+    config["text_only"]=text_only
     (run_dir/"config.json").write_text(json.dumps(config,indent=2))
     (run_dir/"infra"/"terraform.auto.tfvars.json").write_text(json.dumps(
-        {"aws_region":region,"account_id":account,"run_id":run_id,"model_id":MODEL}))
+        {"aws_region":region,"account_id":account,"run_id":run_id,"model_id":MODEL,"ocr_enabled":not text_only}))
     print("M2 run ID:",run_id,"\nLocal state:",run_dir,flush=True)
     m1.tf(run_dir,"init","-input=false")
     m1.tf(run_dir,"validate")
     m1.tf(run_dir,"plan","-input=false","-out=m2.tfplan")
-    print("Review the plan. This real AWS test invokes Bedrock and Textract (charges/credits may apply),"
-          " waits ~5 min for EventBridge, and destroys only this sandbox unless --keep was selected.")
+    print("Review the plan. This real AWS test invokes Bedrock"
+          + (" (Textract disabled; images routed for review)" if text_only else " and Textract")
+          + " (charges/credits may apply), waits ~5 min for EventBridge, and destroys only this sandbox unless --keep was selected.")
     if input("Type APPLY to authorize test and scoped cleanup: ").strip()!="APPLY":
         print("No apply performed.")
         return
@@ -328,12 +354,13 @@ def main():
     parser.add_argument("run_id",nargs="?")
     parser.add_argument("--region",default=os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-east-1")
     parser.add_argument("--keep",action="store_true")
+    parser.add_argument("--text-only",action="store_true",help="Disable Textract; verify live text extraction and image review instead.")
     args=parser.parse_args()
     if args.action=="preflight":
         preflight(args.region)
     elif args.action=="run":
         require(args.run_id is None,"Run ID is generated automatically.")
-        run(args.region,args.keep)
+        run(args.region,args.keep,args.text_only)
     else:
         require(args.run_id is not None and re.fullmatch("[a-f0-9]{16}",args.run_id),"Specify exact run ID.")
         run_dir=RUNS/("m2-"+args.run_id)
