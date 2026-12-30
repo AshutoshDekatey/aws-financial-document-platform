@@ -1,4 +1,8 @@
-# AWS Intelligent Financial Document Pipeline v0.2
+# AWS Intelligent Financial Document Pipeline
+
+**New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) is implemented; owner acceptance is pending. The previous SAM-based v0.2 implementation is documented below.
+
+## v0.2 (AWS SAM)
 
 Upload a synthetic invoice or receipt to S3. EventBridge starts a Standard Step Functions execution that inspects the document, claims its content in DynamoDB, extracts fields with Bedrock Nova Micro, validates them with Pydantic and Decimal arithmetic, and writes validated JSON to S3. PNG and JPEG inputs go through Textract first. Failed documents go to an SQS review queue. EventBridge target delivery failures go to a separate dead-letter queue.
 

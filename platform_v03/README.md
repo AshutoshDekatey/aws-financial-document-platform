@@ -1,0 +1,135 @@
+# AWS Cloud-Native Data & AI Platform (v0.3)
+
+An insurance/financial-document processing platform: upload a synthetic document,
+extract structured financial fields, validate them, transform accepted data into
+queryable datasets, and expose operational status. No payment execution or real
+customer documents.
+
+This is a distinct Terraform implementation; the earlier SAM v0.1 and v0.2
+implementations remain intact.
+
+## Roadmap and gates
+
+| Milestone | Capability | Acceptance before moving on |
+|---|---|---|
+| M1 (implemented) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
+| M2 (planned) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
+| M3 (planned) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
+| M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
+
+The final intended flow:
+```mermaid
+flowchart LR
+    S3[S3 incoming] --> E[EventBridge]
+    E --> SF[Step Functions]
+    SF --> L[Lambda]
+    L --> T[Textract]
+    L --> B[Bedrock]
+    SF --> D[DynamoDB status]
+    SF --> R[S3 validated]
+    SF --> Q[SQS review]
+    R --> G[Glue PySpark]
+    G --> P[S3 curated Parquet]
+    G --> C[Glue Data Catalog]
+    C --> A[Athena]
+    P --> A
+    D --> API[API Gateway and Lambda]
+```
+M1 deliberately uses a direct synchronous Lambda invocation instead of the
+EventBridge workflow. The acceptance receipt is not yet extracted invoice data.
+
+## M1: run from WSL
+
+You need an authorized AWS sandbox account, AWS CLI v2, Terraform >= 1.6 and
+Python 3.12. AWS resources execute in AWS; WSL only provisions and tests them.
+No EC2, Docker, or local emulation is needed.
+
+Install missing tools using their official Linux instructions:
+- [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+- [Terraform](https://developer.hashicorp.com/terraform/install)
+
+Use your existing AWS CLI profile or an authorized IAM Identity Center (SSO) profile.
+For SSO, run `aws sso login --profile YOUR_PROFILE` and
+`export AWS_PROFILE=YOUR_PROFILE` (replace YOUR_PROFILE with its actual name).
+Never commit credentials, state, plans, or real documents. Do not use the root account.
+
+From the **repository root**:
+```bash
+python3 -m unittest discover -s platform_v03/tests -v
+python3 platform_v03/scripts/m1.py preflight --region us-east-1
+python3 platform_v03/scripts/m1.py run --region us-east-1
+```
+
+The last command:
+1. Creates a private, randomly named local run directory with independent state.
+2. Runs Terraform init, validate, and plan; review the exact account, region and resources.
+3. Waits for you to type APPLY; until then no resources are provisioned.
+4. Provisions the sandbox, uploads four synthetic objects, invokes Lambda five times,
+   reads the receipt and confirms S3 encryption and public-access blocks.
+5. Emits `M1_ACCEPTANCE` only if all live assertions pass.
+6. Destroys the test stack, including the synthetic objects, then checks exact-name
+   resource absence and empty Terraform state. Emits `M1_CLEANUP` on a completed audit.
+
+AWS charges may apply; this milestone creates only S3, Lambda, IAM and one
+three-day CloudWatch log group. It makes **no Bedrock, Glue or Textract calls**.
+There are no recurring schedules, network gateways or provisioned servers.
+See [AWS pricing](https://aws.amazon.com/pricing/) before applying. Cleanup
+normally runs even on partial apply or failed acceptance; loss of process,
+network access or permission may require manual retry. Never delete the run
+directory before successful cleanup.
+
+Optional: use `--keep` only if you intend to inspect the sandbox in the console.
+To delete a retained or partially created stack, use its exact printed run ID:
+
+```bash
+python3 platform_v03/scripts/m1.py cleanup YOUR_RUN_ID
+```
+
+Restore the original AWS account credentials, review the named stack and type
+DESTROY. The runner refuses account changes and only works on its own run state.
+If cleanup cannot prove resource absence (including AccessDenied), it will not
+claim PASS. Inspect the named resources in the AWS console and retry.
+State, plans, provider lock files and synthetic evidence remain locally under
+`platform_v03/.runs/<run_id>/`; they are not uploaded to GitHub.
+
+## Understanding M1
+
+- S3 is the filing cabinet. The function can read only `incoming/*` and write
+  only `receipts/*`; only the operator/test runner uploads source files.
+- IAM is the access contract. Terraform creates a run-specific Lambda execution
+  role with no S3 delete permission and no broad AWS managed policies.
+- Lambda checks the key, maximum 64 KiB, non-empty UTF-8 bytes. It writes the
+  receipt using a SHA-256 content key and an atomic S3 conditional create.
+- If the same bytes arrive under the same or a different object key, S3 refuses
+  replacement. The function returns DUPLICATE. This is safer than checking if a
+  key exists and then writing it in two independent requests.
+- This is file-content idempotency, not business duplicate detection. New bytes
+  get a new receipt. Only plain text with simple filenames is included in M1;
+  richer document support and financial schema validation are planned for M2.
+- CloudWatch logs contain intake status, not invoice contents.
+
+For the conditional-write semantics, see [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html).
+
+## Access troubleshooting
+
+Preflight checks credential validity and the installed CLI versions, **not**
+the right to create/delete AWS resources. If a permission error occurs, capture
+the service/action and error text (redact account IDs and credentials). A
+sandbox administrator needs to allow the scoped create/read/update/delete
+actions for the resources above and `iam:PassRole` for the run-specific Lambda
+execution role. Permission boundaries, SCPs or account restrictions may still
+block these operations. Do not grant broad administrator permissions as a
+workaround.
+
+If you get no Terraform provider downloads, ensure WSL has access to HashiCorp's
+registry. Terraform versions and providers are constrained; each run records
+the exact selected provider versions in its own lock file.
+
+## Evidence status
+
+- Python offline tests exercise validation, replay, conditional insertion,
+  conflict retry and permission error propagation with an in-memory S3 fake.
+- Terraform CLI/provider validation and live AWS acceptance are **pending owner
+  execution**. The earlier SAM files were not changed.
+- Share only the `M1_ACCEPTANCE=` and `M1_CLEANUP=` markers, or the redacted
+  error output. Do not mark M1 complete until both pass.

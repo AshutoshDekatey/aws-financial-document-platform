@@ -1,0 +1,10 @@
+.runs/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+lambda.zip
+__pycache__/
+*.pyc
