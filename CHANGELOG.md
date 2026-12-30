@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — M3 live AWS acceptance passed (2026-12-30)
+
+- Owner verified three real native Glue runs with source counts 2, 1, 3; native bookmark, untouched older files, replay-safe curated objects, Athena reconciliation, two catalog partitions and IAM HTTP API checks passed.
+- All 13 scoped cleanup checks passed; Textract remains unverified.
+
+
 ## 0.3.0 — M3 implemented, live AWS verification pending (2026-12-30)
 
 - Reuse native text-only M2 events to create actual Bedrock-validated source records; no simulated extraction outputs.

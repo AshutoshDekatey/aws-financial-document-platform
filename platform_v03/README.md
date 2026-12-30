@@ -14,7 +14,7 @@ implementations remain intact.
 |---|---|---|
 | M1 (live verified) | Terraform, IAM, S3, Lambda | Real upload/invoke, immutable receipt, rejection, cleanup |
 | M2 ([live verified — text-only; Textract blocked](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
-| M3 ([implemented; live pending](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
+| M3 ([live verified — text-only](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 (planned) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
 
 The final intended flow:
@@ -37,9 +37,9 @@ flowchart LR
 ```
 M1 deliberately uses a direct synchronous Lambda invocation; its acceptance receipt is not extracted invoice data. M2 implements the real EventBridge workflow, with [its own runbook and live acceptance](m2/README.md).
 
-## M3: current milestone
+## M3: live verified
 
-[Runbook and acceptance checks](m3/README.md). M3 reuses the live text-only M2 workflow, then runs native Glue PySpark, Athena queries and an IAM-authenticated status API. Offline checks passed; owner live verification is required.
+[Runbook and acceptance checks](m3/README.md). M3 reuses the live text-only M2 workflow, then runs native Glue PySpark, Athena queries and an IAM-authenticated status API. Owner live acceptance and all 13 cleanup checks passed. See [M3 evidence](evidence/m3.md).
 
 ## M1: run from WSL
 

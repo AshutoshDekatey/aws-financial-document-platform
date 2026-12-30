@@ -1,6 +1,6 @@
 # M3 — From validated invoices to a queryable financial data product
 
-**Status: implemented; offline tests passed; native AWS test pending.**
+**Status: live AWS text-only acceptance and cleanup passed.** See [owner evidence](../evidence/m3.md).
 M2 has already passed live in text-only mode. M3 reuses that real workflow;
 it does not generate mock validated JSON or simulate Glue/Athena. Textract
 stays disabled on this account, and images remain routed to review.
