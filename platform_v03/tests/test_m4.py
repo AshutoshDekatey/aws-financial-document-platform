@@ -88,6 +88,50 @@ class OpsTests(unittest.TestCase):
                 {"logGroups":[]}]):
             self.assertTrue(all(m4.extra_cleanup_checks(self.config).values()))
 
+    def test_changed_bookmark_metadata_does_not_prevent_native_recovery(self):
+        a,b,c = doc("a"),doc("b"),doc("c","2026-01-02","EUR")
+        baseline = {etl.key_for(a):"baseline"}
+        partial = {**baseline,etl.key_for(c):"partial"}
+        final = {**partial,etl.key_for(b):"recovered"}
+        old = {"JobName":self.config["name"],"JobBookmark":"old opaque state","RunId":"run1","Version":1}
+        new = {"JobName":self.config["name"],"JobBookmark":"new opaque state","RunId":"run2","Version":2}
+        groups = [("2026-01-01","USD","2","5500","550","6050"),("2026-01-02","EUR","1","2000","200","2200")]
+        reject = {"document_id":"bad","status":"REVIEW_REQUIRED","reason":"UNSUPPORTED_INPUT"}
+        with tempfile.TemporaryDirectory() as td, \
+             patch.object(m4.time,"sleep"), \
+             patch.object(m4.m3,"ingest",side_effect=[a,b,c]), \
+             patch.object(m4.m2,"wait_for_event",return_value=({},{})), \
+             patch.object(m4.m2,"history",return_value=(["Extract"],["TransientStageError"])), \
+             patch.object(m4.m3,"glue_run",side_effect=[1,2]) as glue, \
+             patch.object(m4.m3,"analytics",side_effect=[(baseline,[]),(partial,[]),(final,groups)]), \
+             patch.object(m4,"bookmark",side_effect=[old,new]), \
+             patch.object(m4.m2,"case",return_value=({},reject)), \
+             patch.object(m4.m2,"queue_url",return_value="queue"), \
+             patch.object(m4.m2,"receive_reviews",return_value=[reject]), \
+             patch.object(m4,"fail_glue",return_value=("faultattempt",c["document_id"])), \
+             patch.object(m4,"curated_objects",return_value=partial), \
+             patch.object(m4.m3,"verify_api"), \
+             patch.object(m4,"verify_monitoring",return_value={"verified":True}), \
+             patch.object(m4,"aws") as direct_api:
+            root=Path(td)
+            m4.verify(self.config,root)
+            self.assertEqual(glue.call_args_list[1].args,(self.config,root,[b,c]))
+            direct_api.assert_not_called()  # No bookmark reset or other direct service mutation.
+            recovery=json.loads((root/"recovery.json").read_text())
+            marker=json.loads((root/"acceptance.json").read_text())
+            self.assertTrue(recovery["bookmark_source_selection_verified"])
+            self.assertTrue(marker["bookmark_metadata_diagnostics"]["payload_changed"])
+            self.assertTrue(marker["bookmark_metadata_diagnostics"]["run_id_changed"])
+
+    def test_native_glue_rejects_wrong_recovery_source_ids(self):
+        a,b,c = doc("a"),doc("b"),doc("c")
+        with patch.object(m4.m3.secrets,"token_hex",return_value="attempt"), \
+             patch.object(m4.m3,"aws",side_effect=[{"JobRunId":"r"},{"JobRun":{"JobRunState":"SUCCEEDED"}}]), \
+             patch.object(m4.m2,"get_json",return_value={"attempt":"attempt","input_records":2,
+                 "published_records":2,"document_ids":[a["document_id"],b["document_id"]]}):
+            with self.assertRaisesRegex(RuntimeError,"Glue incremental source/published audit mismatch"):
+                m4.m3.glue_run(self.config,Path("."),[b,c])
+
     def test_overlay_reuses_m2_m3_and_no_existing_state(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

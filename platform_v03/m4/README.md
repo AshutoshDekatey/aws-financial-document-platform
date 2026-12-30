@@ -48,12 +48,22 @@ flowchart LR
 | Baseline Glue run | 1 new accepted invoice; one stable Parquet key |
 | Two additional valid text invoices and an unsupported CSV | 2 accepted; CSV routed to one actual SQS review message |
 | Controlled Glue failure | FAILED job; fault journal after one new canonical publication; no success journal |
-| Inspect partial state | Exactly 2 canonical keys (1 baseline + 1 new); Athena matches those two docs; old ETag and committed bookmark unchanged |
-| Retry normal Glue run | 2 input records without bookmark reset, exactly 3 curated objects; baseline ETag unchanged |
+| Inspect partial state | Exactly 2 canonical keys (1 baseline + 1 new); Athena matches those two docs; old ETag unchanged; bookmark metadata logged for diagnosis |
+| Retry normal Glue run | exactly the 2 new document IDs without bookmark reset, exactly 3 curated objects; baseline ETag unchanged |
 | Athena | USD 2 invoices: subtotal 5500, tax 550, total 6050; EUR 1 invoice: subtotal 2000, tax 200, total 2200 |
 | Status API | Signed, unsigned, unknown and invalid requests as in M3 |
 | CloudWatch | Actual Glue log, custom metric >=1, real Glue alarm transition, native Lambda invocations/errors and Lambda alarm transition, Step Functions success datapoints; five-widget dashboard |
 | Cleanup | M3's 13 checks plus scoped alarms, dashboard and metric-filter log group absent |
+
+The initial live attempt reached the intentional failure and recorded a
+partial publication, but an overly strict verifier assumed the opaque
+`GetJobBookmark` payload and run ID were invariant after a failed attempt.
+A change to either does not prove the effective source checkpoint advanced.
+The corrected test records these differences only as diagnostics; it requires
+the next native job (without any bookmark reset) to read exactly both new
+document IDs, not the baseline invoice. If the effective checkpoint really
+advanced incorrectly, that source audit still fails. Historical metadata is
+not exposed in the markers, only change flags.
 
 The workflow-failed alarm is configured, not intentionally fired. The
 controlled Glue failure demonstrates one specific post-publish boundary; this
@@ -105,7 +115,7 @@ are not a guaranteed budget cap. Do not upgrade your AWS plan merely to
 complete the exercise. If AWS rejects CloudWatch permissions or the plan,
 report the first redacted error rather than weakening the IAM controls.
 
-Success requires both `M4_ACCEPTANCE=` and `M4_CLEANUP=`. The default
+The runner now emits `M4_RECOVERY=` after the actual recovery, reconciliation and API checks, before monitoring. It is partial evidence only. Success requires both `M4_ACCEPTANCE=` and `M4_CLEANUP=`. The default
 teardown stops scoped jobs and workflows, destroys all sandbox infrastructure,
 and audits exact resource names. If interrupted:
 

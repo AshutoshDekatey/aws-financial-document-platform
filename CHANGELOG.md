@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — M4 bookmark verification correction (2026-12-30)
+
+- Owner run confirmed baseline native Glue, actual review routing, expected post-publication failure with fault journal, and all 16 cleanup checks. Recovery and monitoring acceptance were not reached.
+- Replaced the unsupported equality assumption on opaque Glue bookmark payload and run ID with diagnostic change flags. The recovery still must re-read exactly the two new document IDs without a bookmark reset; incorrect source selection fails acceptance.
+- Added a separate `M4_RECOVERY` marker before monitoring, and two offline regressions covering changed metadata and rejection of wrong source IDs. 68 platform_v03 tests passed locally; previous GitHub Actions Terraform and SAM checks passed. Corrected live acceptance remains pending.
+
+
 ## 0.3.0 — M4 implemented, live verification pending (2026-12-30)
 
 - Add a Terraform monitoring overlay with CloudWatch log metric filter, three alarms and an operations dashboard.
