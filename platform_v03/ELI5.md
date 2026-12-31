@@ -475,3 +475,15 @@ deterministic validation into an incremental queryable dataset, recovered
 from an actual interrupted Spark job, reconciled the result and emitted
 observable failure signals, then removed its infrastructure.
 
+
+## M5 — How do we know the AI got the invoice right?
+
+The extraction model can return valid JSON with correct arithmetic but an
+incorrect vendor, invoice number or other field. M5 gives the same Bedrock
+prompt eight synthetic documents with known answers. Five must match every
+expected field, including all line items; three intentionally invalid inputs
+must fail for the expected validation reason. This is deterministic comparison
+against labels rather than another LLM judging an answer. The owner can run it
+from WSL using at most eight live model calls, no deployment or cleanup.
+The [M5 guide](m5/README.md) explains the gates and exact commands. Offline
+verification passed; live scores remain pending.

@@ -2,6 +2,8 @@
 
 **New v0.3: [AWS Cloud-Native Data & AI Platform](platform_v03/README.md).** A Terraform-based platform with milestone-gated live verification. M1 (Terraform, S3, IAM and Lambda) passed live AWS acceptance and teardown. [M2](platform_v03/m2/README.md) passed the text-only live scope (EventBridge, Step Functions, Bedrock, DynamoDB, SQS); native Textract is blocked/unverified. [M3](platform_v03/m3/README.md) adds incremental Glue PySpark, Parquet, Athena and a status API; live text-only acceptance and scoped teardown passed. [M4](platform_v03/m4/README.md) passed controlled Glue failure recovery, real CloudWatch monitoring and complete teardown. **All four milestones are live verified within the text-only scope.** [Read the end-to-end ELI5 guide](platform_v03/ELI5.md) and [final M4 evidence](platform_v03/evidence/m4.md). The previous SAM-based v0.2 implementation is documented below.
 
+**M5 extension:** [Bedrock extraction quality evaluation](platform_v03/m5/README.md) adds an eight-document exact-field benchmark with explicit invalid-document controls. Offline checks pass; live owner acceptance is pending. No new infrastructure is provisioned.
+
 ## v0.2 (AWS SAM)
 
 Upload a synthetic invoice or receipt to S3. EventBridge starts a Standard Step Functions execution that inspects the document, claims its content in DynamoDB, extracts fields with Bedrock Nova Micro, validates them with Pydantic and Decimal arithmetic, and writes validated JSON to S3. PNG and JPEG inputs go through Textract first. Failed documents go to an SQS review queue. EventBridge target delivery failures go to a separate dead-letter queue.

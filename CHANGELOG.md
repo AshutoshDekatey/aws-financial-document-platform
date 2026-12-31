@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — M5 extraction evaluation (live acceptance pending)
+
+- Add eight synthetic invoice fixtures and exact normalized field scoring
+  using the real M2 extraction/validation functions and bounded Bedrock CLI
+  transport; no Terraform or other AWS services are invoked by the evaluator.
+- Require 5/5 exact positive cases including an untrusted footer, and 3/3
+  invalid cases with expected validation reasons. A model or transport error
+  does not count as correct review routing.
+- Add eight credential-free tests; all 76 platform_v03 tests passed via both
+  unittest and pytest. The live API benchmark is pending owner verification.
+
 ## 0.3.0 — All four milestones live verified (2026-12-31)
 
 - Owner live M4 recovery and acceptance passed: Glue SUCCEEDED/FAILED/SUCCEEDED; input counts 1, 2, 2 without bookmark reset; exact three curated objects and reconciled USD/EUR totals; baseline unchanged.
