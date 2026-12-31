@@ -88,7 +88,12 @@ class M5Tests(unittest.TestCase):
                 raise RuntimeError("offline")
         self.assertEqual(m5.evaluate(m5.fixtures()[5], Broken())["actual_status"], "ERROR")
         self.assertFalse(m5.evaluate(m5.fixtures()[5], Broken())["passed"])
-        self.assertEqual(m5.suite(Broken())["field_accuracy"], 0)
+        report = m5.suite(Broken())
+        self.assertIsNone(report["field_accuracy"])
+        self.assertFalse(report["evaluation_completed"])
+        self.assertEqual(report["attempted_cases"], 1)
+        self.assertEqual(report["skipped_cases"], 7)
+        self.assertEqual(report["compared_fields"], 0)
 
     def test_numeric_quantity_equivalence_and_extra_line_penalty(self):
         case = m5.fixtures()[0]
@@ -104,7 +109,9 @@ class M5Tests(unittest.TestCase):
 
     def test_cli_call_budget_and_no_retries(self):
         client = m5.CliBedrock("us-east-1")
-        request = {"modelId": m5.MODEL, "inferenceConfig": {"maxTokens": 1000}}
+        request = {"modelId": m5.MODEL, "system": [{"text": m5.worker.PROMPT}],
+                   "messages": [{"role": "user", "content": [{"text": "Synthetic"}]}],
+                   "inferenceConfig": {"maxTokens": 1000, "temperature": 0}}
         with patch.object(m5.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="{}", stderr="")) as run:
             for i in range(8):
                 client.converse(**request)
@@ -113,8 +120,42 @@ class M5Tests(unittest.TestCase):
             self.assertEqual(run.call_count, 8)
             args, kwargs = run.call_args
             self.assertIn("bedrock-runtime", args[0])
-            self.assertEqual(json.loads(args[0][-1]), request)
+            for flag, key in (("--system", "system"), ("--messages", "messages"), ("--inference-config", "inferenceConfig")):
+                self.assertEqual(json.loads(args[0][args[0].index(flag) + 1]), request[key])
+            self.assertEqual(args[0][args[0].index("--model-id") + 1], request["modelId"])
             self.assertEqual(kwargs["env"]["AWS_MAX_ATTEMPTS"], "1")
+
+    def test_cli_failure_stops_before_second_case_and_preserves_diagnostic(self):
+        client = m5.CliBedrock("us-east-1")
+        with patch.object(m5.subprocess, "run", return_value=SimpleNamespace(
+                returncode=1, stdout="", stderr="aws: [ERROR]: An error occurred (AccessDeniedException) when calling Converse for 123456789012")) as run:
+            report = m5.suite(client)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(client.calls, 1)
+        self.assertEqual(client.responses, 0)
+        self.assertEqual(report["status"], "FAIL")
+        self.assertIsNone(report["field_accuracy"])
+        self.assertEqual(report["cases"][0]["error_code"], "AccessDeniedException")
+        self.assertIn("[account redacted]", report["cases"][0]["diagnostic"])
+
+    def test_diagnose_no_model_invocation(self):
+        with patch.object(m5, "cli_json", side_effect=[{"Account": "123456789012"}, {}]) as mock:
+            r = m5.diagnose("us-east-1")
+        self.assertEqual(r["status"], "PASS")
+        self.assertEqual(r["account_ending"], "9012")
+        self.assertFalse(r["model_permission_verified"])
+        self.assertEqual(r["bedrock_invocation_attempts"], 0)
+        self.assertEqual(mock.call_args_list[1].args, ("us-east-1", "bedrock-runtime", "converse", "--generate-cli-skeleton", "input"))
+        with patch.object(m5, "cli_json", side_effect=m5.CliFailure("NO_CREDENTIALS", "Unable to locate credentials")) as mock:
+            r = m5.diagnose("us-east-1")
+        self.assertEqual(mock.call_count, 1)
+        self.assertEqual(r["status"], "FAIL")
+
+    def test_classify_cli_error_and_redact(self):
+        self.assertEqual(m5.error_code("aws: [ERROR]: Unable to locate credentials"), "NO_CREDENTIALS")
+        self.assertEqual(m5.error_code("aws: error: the following arguments are required: --model-id"), "CLI_ARGUMENT_ERROR")
+        self.assertEqual(m5.error_code("Error parsing parameter --messages"), "CLI_ARGUMENT_ERROR")
+        self.assertNotIn("123456789012", m5.safe_diagnostic("Account 123456789012"))
 
 
 if __name__ == "__main__":

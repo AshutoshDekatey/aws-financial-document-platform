@@ -1,6 +1,6 @@
 # M5 — Bedrock extraction quality evaluation
 
-**Status: implemented and offline-tested; live owner acceptance pending.** M1–M4
+**Status: implemented and offline-tested; initial owner run blocked by CLI errors, corrected runner live acceptance pending.** M1–M4
 are independently live-verified in text-only mode. This evaluation makes no
 change to the operational extraction code or Terraform resources.
 
@@ -65,11 +65,16 @@ For the explicitly authorized live test, reuse the working AWS CLI v2 profile
 and region from M2–M4. Do not use root credentials or paste credentials into chat.
 
 ```bash
-aws sts get-caller-identity --query Account --output text
+python3 platform_v03/scripts/m5.py --region us-east-1 --diagnose
 python3 platform_v03/scripts/m5.py --region us-east-1 --allow-live
 ```
 
-Check the account privately. `--allow-live` authorizes up to eight potentially
+The diagnostic checks STS credentials and the CLI's local Converse input
+skeleton without Bedrock inference. It does not establish model permission.
+The live command repeats this check, and stops after the first operational
+error. The runner uses explicit `--model-id`, `--system`, `--messages`, and
+`--inference-config` arguments. Check the masked account privately.
+`--allow-live` authorizes up to eight potentially
 billable Nova Micro Converse requests (maximum 1,000 output tokens each;
 no application/API retries). No Terraform apply or persistent resources are
 created, no cleanup command is necessary. Actual costs depend on the model
@@ -77,7 +82,11 @@ and region. Your IAM principal needs authorized Nova Micro invocation access.
 
 Paste the `M5_EVAL_ACCEPTANCE` marker (whether PASS or FAIL). Expected PASS:
 5/5 exact positive documents, 3/3 invalid reviewed, field accuracy 1.0, eight
-live calls. The full synthetic report is stored locally at
+invocation attempts and eight model responses. If a CLI/operational error
+occurs, `evaluation_completed` is false, `field_accuracy` is null, and skipped
+cases are counted separately. The sanitized local diagnostic can be inspected,
+but do not share credentials or sensitive account details.
+The full synthetic report is stored locally at
 `platform_v03/.runs/m5-eval/report.json`, already ignored by Git. It includes
 candidate and normalized outputs for inspection. The compact marker omits
 these verbose fields.
@@ -92,3 +101,16 @@ these verbose fields.
 - No AWS service calls or deployment were made in authoring. Mock results
   are not live Bedrock accuracy evidence. Legacy SAM/Terraform files were
   unchanged and their full native validation was not rerun locally.
+
+## Initial owner-run transport failure
+
+The first live attempt on commit `7335c56bcf62ada39adb198187d202135c3189dc`
+reported eight CLI errors (`CLI_ERROR`) with no model usage or usable output.
+The original gate was FAIL, but its 0/64 field count was not a measured model
+accuracy result. The exact CLI failure reason was hidden by the previous
+error wrapper and is not known. See [initial evidence](../evidence/m5-initial.md).
+The runner now performs zero-inference diagnostics, uses explicit CLI
+arguments, distinguishes attempts from model responses, preserves a bounded
+diagnostic and stops at the first operational error. The extraction prompt,
+fixtures and scoring criteria are unchanged. 79 platform tests passed in
+both unittest and pytest; corrected live verification remains pending.

@@ -10,6 +10,11 @@
   does not count as correct review routing.
 - Add eight credential-free tests; all 76 platform_v03 tests passed via both
   unittest and pytest. The live API benchmark is pending owner verification.
+- Initial owner run returned CLI_ERROR on all eight attempts and no usable
+  model outputs. Corrected the runner to use explicit Converse CLI arguments,
+  check STS/local CLI shape, preserve bounded diagnostics, stop on the first
+  operational error, and report null accuracy for incomplete runs. 79 tests
+  passed via unittest and pytest; corrected live acceptance remains pending.
 
 ## 0.3.0 — All four milestones live verified (2026-12-31)
 

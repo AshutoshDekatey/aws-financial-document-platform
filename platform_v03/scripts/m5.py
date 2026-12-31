@@ -2,7 +2,8 @@
 """Bounded live Bedrock text extraction evaluation, without deployment.
 
 Uses actual M2 extract/validate functions with in-memory stage artifacts.
-Only --allow-live calls Bedrock; no other service API or resource creation.
+Only --allow-live calls Bedrock. Live/diagnostic mode checks STS identity;
+neither provisions resources.
 """
 import argparse
 from copy import deepcopy
@@ -69,6 +70,7 @@ class CliBedrock:
     def __init__(self, region):
         self.region = region
         self.calls = 0
+        self.responses = 0
 
     def converse(self, **request):
         if self.calls >= MAX_CALLS:
@@ -76,15 +78,84 @@ class CliBedrock:
         if request["modelId"] != MODEL or request["inferenceConfig"]["maxTokens"] != 1000:
             raise RuntimeError("Unexpected model or output budget")
         self.calls += 1
-        env = dict(os.environ, AWS_MAX_ATTEMPTS="1", AWS_RETRY_MODE="standard", AWS_PAGER="")
-        result = subprocess.run(["aws", "--region", self.region, "--no-cli-pager", "--output", "json",
-            "--cli-connect-timeout", "10", "--cli-read-timeout", "50", "bedrock-runtime", "converse",
-            "--cli-input-json", json.dumps(request)], env=env, capture_output=True, text=True, timeout=90)
-        if result.returncode:
-            # Do not echo complete CLI error/request text in public acceptance output.
-            code = re.search(r"\(([A-Za-z0-9]+)\) when calling", result.stderr)
-            raise RuntimeError("Bedrock CLI failed: " + (code.group(1) if code else "CLI_ERROR"))
-        return json.loads(result.stdout)
+        # Use the documented explicit CLI arguments, preserving the exact SDK
+        # request from worker.extract. Avoid CLI input-document parsing ambiguity.
+        response = cli_json(self.region, "bedrock-runtime", "converse", "--model-id", request["modelId"],
+                            "--system", json.dumps(request["system"]),
+                            "--messages", json.dumps(request["messages"]),
+                            "--inference-config", json.dumps(request["inferenceConfig"]))
+        self.responses += 1
+        return response
+
+
+class CliFailure(RuntimeError):
+    def __init__(self, code, diagnostic):
+        super().__init__(code)
+        self.code = code
+        self.diagnostic = diagnostic
+
+
+def safe_diagnostic(stderr):
+    """A brief local-only diagnostic; never include raw debug logs or credentials."""
+    value = " ".join(stderr.split())[:3000]
+    value = re.sub(r"\b\d{12}\b", "[account redacted]", value)
+    value = re.sub(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b", "[access key redacted]", value)
+    value = re.sub(r"(?i)(secret.?access.?key|session.?token|authorization|password)\s*[:=]\s*\S+", r"\1=[redacted]", value)
+    if not value:
+        value = "CLI returned no diagnostic text."
+    return value[:1000]
+
+
+def error_code(stderr):
+    match = re.search(r"An error occurred\s*\(([A-Za-z0-9_.-]+)\)", stderr, re.I)
+    if match:
+        return match.group(1)
+    lower = stderr.lower()
+    if any(t in lower for t in ("unable to locate credentials", "nocredentials", "no credentials")):
+        return "NO_CREDENTIALS"
+    if any(t in lower for t in ("expired", "sso session", "aws login", "refresh token")):
+        return "CREDENTIAL_SESSION_ERROR"
+    if any(t in lower for t in ("unknown options", "invalid choice", "invalid json", "error parsing parameter", "required arguments", "arguments are required", "parameter validation")):
+        return "CLI_ARGUMENT_ERROR"
+    if any(t in lower for t in ("could not connect", "endpoint connection", "certificate verify", "proxy connection")):
+        return "CONNECTION_ERROR"
+    return "CLI_ERROR"
+
+
+def cli_json(region, *args):
+    env = dict(os.environ, AWS_MAX_ATTEMPTS="1", AWS_RETRY_MODE="standard", AWS_PAGER="")
+    try:
+        result = subprocess.run(["aws", "--region", region, "--no-cli-pager", "--output", "json",
+            "--cli-connect-timeout", "10", "--cli-read-timeout", "50", *args],
+            env=env, capture_output=True, text=True, timeout=90)
+    except subprocess.TimeoutExpired as exc:
+        raise CliFailure("CLI_TIMEOUT", "CLI timed out; request completion or billing is unknown.") from exc
+    except OSError as exc:
+        raise CliFailure("CLI_UNAVAILABLE", "Could not start AWS CLI.") from exc
+    if result.returncode:
+        raise CliFailure(error_code(result.stderr), safe_diagnostic(result.stderr))
+    try:
+        value = json.loads(result.stdout)
+        if not isinstance(value, dict):
+            raise ValueError("Expected JSON object")
+        return value
+    except ValueError as exc:
+        raise CliFailure("CLI_RESPONSE_INVALID", "AWS CLI did not return a JSON object.") from exc
+
+
+def diagnose(region):
+    """STS credential and local Converse command check; never invokes a model."""
+    try:
+        identity = cli_json(region, "sts", "get-caller-identity")
+        account = identity.get("Account", "")
+        if not isinstance(account, str) or not re.fullmatch(r"\d{12}", account):
+            raise CliFailure("IDENTITY_INVALID", "STS did not return an account identifier.")
+        cli_json(region, "bedrock-runtime", "converse", "--generate-cli-skeleton", "input")
+    except CliFailure as exc:
+        return {"status": "FAIL", "error_code": exc.code, "diagnostic": exc.diagnostic,
+                "bedrock_invocation_attempts": 0}
+    return {"status": "PASS", "account_ending": account[-4:], "region": region,
+            "bedrock_invocation_attempts": 0, "model_permission_verified": False}
 
 
 class LocalStages:
@@ -145,8 +216,12 @@ def evaluate(case, client):
         result["validated"] = observed
     except Exception as exc:
         result.update(actual_status="ERROR", error_type=type(exc).__name__)
-        if isinstance(exc, RuntimeError) and str(exc).startswith("Bedrock CLI failed:"):
-            result["error_code"] = str(exc)
+        if isinstance(exc, CliFailure):
+            result.update(error_code=exc.code, diagnostic=exc.diagnostic)
+        # An operational error is not extraction quality evidence. Stop the
+        # suite rather than generating artificial field mismatches.
+        result["passed"] = False
+        return result
     if expected is not None:
         result.update(compare(expected, observed))
     if expected is None:
@@ -159,19 +234,29 @@ def evaluate(case, client):
 
 
 def suite(client):
-    results = [evaluate(case, client) for case in fixtures()]
-    positives = [c for c in results if c["expected_status"] == "ACCEPTED"]
+    cases = fixtures()
+    results = []
+    for case in cases:
+        result = evaluate(case, client)
+        results.append(result)
+        if result["actual_status"] == "ERROR":
+            break
+    completed = len(results) == len(cases) and all(c["actual_status"] != "ERROR" for c in results)
+    positives = [c for c in results if c["expected_status"] == "ACCEPTED" and c["actual_status"] != "ERROR"]
     negatives = [c for c in results if c["expected_status"] == "REVIEW_REQUIRED"]
     correct = sum(c["correct_fields"] for c in positives)
     total = sum(c["compared_fields"] for c in positives)
-    return {"status": "PASS" if all(c["passed"] for c in results) else "FAIL",
+    return {"status": "PASS" if completed and all(c["passed"] for c in results) else "FAIL",
+            "evaluation_completed": completed, "attempted_cases": len(results),
+            "evaluated_cases": sum(c["actual_status"] != "ERROR" for c in results),
+            "skipped_cases": len(cases) - len(results),
             "scope": "live_bedrock_text_extraction_local_m2_stage_functions",
             "model_id": MODEL, "dataset_sha256": hashlib.sha256(FIXTURES.read_bytes()).hexdigest(),
             "prompt_sha256": hashlib.sha256(worker.PROMPT.encode()).hexdigest(),
-            "positive_exact_matches": sum(c["passed"] for c in positives), "positive_cases": len(positives),
-            "invalid_reviewed": sum(c["passed"] for c in negatives), "invalid_cases": len(negatives),
-            "correct_fields": correct, "compared_fields": total, "field_accuracy": correct / total,
-            "total": len(results), "passed": sum(c["passed"] for c in results),
+            "positive_exact_matches": sum(c["passed"] for c in positives), "positive_cases": 5,
+            "invalid_reviewed": sum(c["passed"] for c in negatives), "invalid_cases": 3,
+            "correct_fields": correct, "compared_fields": total, "field_accuracy": correct / total if completed and total else None,
+            "total": len(cases), "passed": sum(c["passed"] for c in results),
             "ocr_verified": False, "workflow_retested": False, "cloud_resources_created": 0,
             "cases": results}
 
@@ -179,24 +264,35 @@ def suite(client):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--region", default="us-east-1")
-    p.add_argument("--allow-live", action="store_true", help="Authorize up to eight billable Bedrock calls")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--allow-live", action="store_true", help="Authorize up to eight billable Bedrock calls")
+    modes.add_argument("--diagnose", action="store_true", help="Check credentials and CLI command without model calls")
     p.add_argument("--output", type=Path, default=ROOT / ".runs" / "m5-eval" / "report.json")
     args = p.parse_args()
     cases = fixtures()
-    if not args.allow_live:
+    if not args.allow_live and not args.diagnose:
         print("M5_EVAL_PREFLIGHT=" + json.dumps({"status": "PASS", "fixtures": len(cases), "live_calls": 0}))
         return
     if not shutil.which("aws"):
         p.error("AWS CLI v2 is required for live evaluation")
+    check = diagnose(args.region)
+    print("M5_EVAL_DIAGNOSTIC=" + json.dumps(check, sort_keys=True), flush=True)
+    if check["status"] != "PASS":
+        raise SystemExit(1)
+    if args.diagnose:
+        return
     print(f"Running up to {MAX_CALLS} billable {MODEL} Converse calls in {args.region}; no cloud deployments.", flush=True)
     client = CliBedrock(args.region)
     report = suite(client)
-    report.update(region=args.region, live_calls=client.calls)
+    report.update(region=args.region, invocation_attempts=client.calls, model_responses=client.responses)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     compact = {k: v for k, v in report.items() if k != "cases"}
-    compact["cases"] = [{k: v for k, v in c.items() if k not in {"candidate", "validated"}} for c in report["cases"]]
+    compact["cases"] = [{k: v for k, v in c.items() if k not in {"candidate", "validated", "diagnostic"}} for c in report["cases"]]
     print("M5_EVAL_ACCEPTANCE=" + json.dumps(compact, sort_keys=True))
+    for case in report["cases"]:
+        if case.get("diagnostic"):
+            print("Local CLI diagnostic:", case["diagnostic"])
     print(f"Detailed synthetic report: {args.output}")
     if report["status"] != "PASS":
         raise SystemExit(1)
