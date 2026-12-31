@@ -76,6 +76,27 @@ class M5Tests(unittest.TestCase):
         self.assertEqual(report["cases"][5]["actual_status"], "ACCEPTED")
         self.assertFalse(report["cases"][5]["passed"])
 
+    def test_live_baseline_fabricated_currency_is_rejected(self):
+        # Faithful reproduction of the observed candidate, not a new live call.
+        candidate = {"vendor":"Unspecified Currency Supplies", "invoice_number":"EVAL-108",
+                     "invoice_date":"2026-08-05", "currency":"USD", "subtotal":"8.00",
+                     "tax":"0.80", "total":"8.80", "line_items":[{"description":"Folder",
+                     "quantity":"2", "unit_price":"4.00", "amount":"8.00"}]}
+        r = m5.evaluate(m5.fixtures()[7], ScriptedBedrock([candidate]))
+        self.assertEqual(r["actual_status"], "REVIEW_REQUIRED")
+        self.assertEqual(r["review_reason"], "SCHEMA_CURRENCY")
+        self.assertTrue(r["passed"])
+        self.assertIsNone(r["validated"])
+
+    def test_empty_line_items_still_fail_zero_tax_positive(self):
+        case = m5.fixtures()[3]
+        bad = deepcopy(case["expected"])
+        bad["line_items"] = []
+        r = m5.evaluate(case, ScriptedBedrock([bad]))
+        self.assertEqual(r["review_reason"], "SCHEMA_ITEMS")
+        self.assertFalse(r["passed"])
+        self.assertIsNone(r["validated"])
+
     def test_incomplete_model_output_not_credit_for_invalid_input(self):
         case = m5.fixtures()[5]
         r = m5.evaluate(case, ScriptedBedrock([{}], stop="max_tokens"))

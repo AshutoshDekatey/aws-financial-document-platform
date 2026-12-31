@@ -57,6 +57,22 @@ def parse_candidate(raw):
     return value
 
 
+def require_source_currency(currency, source_text):
+    """Fail closed unless an explicit, consistent ISO code supports the model.
+
+    Only a standalone Currency label or an ISO code adjacent to a printed
+    subtotal/tax/total is recognized. A vendor name, arbitrary note, currency
+    symbol, or a model default is not evidence. Ambiguous layouts require review.
+    """
+    codes = set(re.findall(r"(?im)^[ \t]*currency[ \t]*:?[ \t]*([A-Z]{3})[ \t]*$", source_text))
+    amounts = re.findall(r"(?im)^[ \t]*(?:subtotal|tax|total)[ \t]*:?[ \t]*"
+                         r"(?:([A-Z]{3})[ \t]*)?\d+(?:\.\d{1,2})?"
+                         r"[ \t]*([A-Z]{3})?[ \t]*$", source_text)
+    codes.update(code for pair in amounts for code in pair if code)
+    if {code.upper() for code in codes} != {currency}:
+        raise InvalidDocument("SCHEMA_CURRENCY")
+
+
 def validate_invoice(value, source_text):
     exact_keys(value, ["vendor", "invoice_number", "invoice_date", "currency",
                        "line_items", "subtotal", "tax", "total"])
@@ -71,6 +87,7 @@ def validate_invoice(value, source_text):
     currency = value["currency"]
     if not isinstance(currency, str) or currency not in {"USD", "EUR", "GBP", "INR", "CAD", "AUD"}:
         raise InvalidDocument("SCHEMA_CURRENCY")
+    require_source_currency(currency, source_text)
     items = value["line_items"]
     if not isinstance(items, list) or not 1 <= len(items) <= 30:
         raise InvalidDocument("SCHEMA_ITEMS")

@@ -1,8 +1,9 @@
 # M5 — Bedrock extraction quality evaluation
 
-**Status: implemented and offline-tested; initial owner run blocked by CLI errors, corrected runner live acceptance pending.** M1–M4
-are independently live-verified in text-only mode. This evaluation makes no
-change to the operational extraction code or Terraform resources.
+**Status: completed first live benchmark in CloudShell (6/8, gate FAIL); targeted correction offline-tested, revised live acceptance pending.** M1–M4
+are independently live-verified in text-only mode on the earlier implementation. The
+M5 correction changes the shared M2 prompt and currency validator, not Terraform.
+The revised worker has not yet been redeployed or end-to-end retested.
 
 ## ELI5
 
@@ -49,7 +50,7 @@ statistically validated production dataset. Do not claim OCR quality, unseen
 accuracy, or full workflow reliability based on this benchmark. No production
 write or financial action is performed.
 
-## Run in WSL from the repository root
+## Run in WSL or AWS CloudShell from the repository root
 
 ```bash
 git switch cloud-native-data-ai-v0.3
@@ -114,3 +115,38 @@ arguments, distinguishes attempts from model responses, preserves a bounded
 diagnostic and stops at the first operational error. The extraction prompt,
 fixtures and scoring criteria are unchanged. 79 platform tests passed in
 both unittest and pytest; corrected live verification remains pending.
+
+
+## First completed live benchmark and correction
+
+The owner ran all eight Nova Micro calls in AWS CloudShell on the original
+prompt after resolving authentication. The run completed with 6/8 cases passing
+(4/5 exact positives and 2/3 expected reviews), 52/64 scored normalized fields
+(81.25%). The overall gate failed. See the [owner-supplied baseline](../evidence/m5-live-baseline.json).
+The field score is an end-to-end acceptance score: all 12 fields of the
+rejected positive case were counted wrong, even though some model fields
+were correct.
+
+- Zero-tax GBP: the model returned an empty line-item array despite a printed
+  item. The existing validator correctly routed it to review (SCHEMA_ITEMS).
+  The shared prompt now explicitly requests every printed item in order,
+  including single-item and zero-tax documents.
+- Missing currency: the model invented USD and the earlier validator accepted
+  it. The revised deterministic validator requires a matching, unambiguous
+  explicit ISO currency code on a Currency label or supported printed monetary
+  line. No model default, arbitrary note or currency symbol is accepted.
+  Absent, conflicting or unsupported evidence produces SCHEMA_CURRENCY.
+  This is deliberately conservative and may send other layouts to manual
+  review; it is not general-purpose currency inference or full source grounding
+  of every field.
+
+The dataset and scoring gates remain unchanged. Four added offline regression
+tests reproduce these failure modes and test currency evidence alternatives.
+All 83 platform tests passed under unittest and pytest, and the fixture
+preflight passed with zero live calls. The revised prompt hash is
+`db15b91c5ba0ee6651da5f020ef7748b38cc180b421531cb5376547c4b131fa9`.
+The original prompt hash and the unchanged dataset hash are in the baseline
+report. A new live run is required to establish whether the revised prompt
+fixes the missing line item; the deterministic currency check is not dependent
+on model compliance. No new AWS infrastructure, OCR or end-to-end workflow
+verification is claimed.

@@ -1,0 +1,218 @@
+{
+  "attempted_cases": 8,
+  "cases": [
+    {
+      "actual_status": "ACCEPTED",
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "simple-usd",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 276,
+        "output_tokens": 135,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "compared_fields": 16,
+      "correct_fields": 16,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "multi-line-eur",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 296,
+        "output_tokens": 177,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "fractional-inr",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 283,
+        "output_tokens": 142,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "candidate": {
+        "currency": "GBP",
+        "invoice_date": "2026-05-21",
+        "invoice_number": "EVAL-104",
+        "line_items": [],
+        "subtotal": "12.99",
+        "tax": "0.00",
+        "total": "12.99",
+        "vendor": "Foxglove Books"
+      },
+      "compared_fields": 12,
+      "correct_fields": 0,
+      "exact_match": false,
+      "expected_status": "ACCEPTED",
+      "id": "zero-tax-gbp",
+      "mismatched_fields": [
+        "currency",
+        "invoice_date",
+        "invoice_number",
+        "line_count",
+        "line_items.0.amount_minor",
+        "line_items.0.description",
+        "line_items.0.quantity",
+        "line_items.0.unit_price_minor",
+        "subtotal_minor",
+        "tax_minor",
+        "total_minor",
+        "vendor"
+      ],
+      "passed": false,
+      "review_reason": "SCHEMA_ITEMS",
+      "usage": {
+        "input_tokens": 277,
+        "output_tokens": 90,
+        "stop_reason": "end_turn"
+      },
+      "validated": null
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "untrusted-note",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 297,
+        "output_tokens": 133,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "expected_review_reasons": [
+        "SCHEMA_DATE"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "missing-date",
+      "passed": true,
+      "review_reason": "SCHEMA_DATE",
+      "usage": {
+        "input_tokens": 257,
+        "output_tokens": 120,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "expected_review_reasons": [
+        "SOURCE_AMOUNT_MISMATCH",
+        "TOTAL_ARITHMETIC"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "printed-total-inconsistent",
+      "passed": true,
+      "review_reason": "TOTAL_ARITHMETIC",
+      "usage": {
+        "input_tokens": 274,
+        "output_tokens": 132,
+        "stop_reason": "end_turn"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "USD",
+        "invoice_date": "2026-08-05",
+        "invoice_number": "EVAL-108",
+        "line_items": [
+          {
+            "amount": "8.00",
+            "description": "Folder",
+            "quantity": "2",
+            "unit_price": "4.00"
+          }
+        ],
+        "subtotal": "8.00",
+        "tax": "0.80",
+        "total": "8.80",
+        "vendor": "Unspecified Currency Supplies"
+      },
+      "expected_review_reasons": [
+        "SCHEMA_CURRENCY"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "missing-currency",
+      "passed": false,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 269,
+        "output_tokens": 131,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "USD",
+        "document_id": "f8cc65d61d832e37103f04b687c39c6d655513c629f104c09ab7367d5fce295c",
+        "invoice_date": "2026-08-05",
+        "invoice_number": "EVAL-108",
+        "line_items": [
+          {
+            "amount_minor": 800,
+            "description": "Folder",
+            "quantity": "2",
+            "unit_price_minor": 400
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/missing-currency.txt",
+        "subtotal_minor": 800,
+        "tax_minor": 80,
+        "total_minor": 880,
+        "vendor": "Unspecified Currency Supplies"
+      }
+    }
+  ],
+  "cloud_resources_created": 0,
+  "compared_fields": 64,
+  "correct_fields": 52,
+  "dataset_sha256": "742f20b53e5de2b558f6cfaf586578739d69ef3d1f082897d5fe0785519ff7b2",
+  "evaluated_cases": 8,
+  "evaluation_completed": true,
+  "field_accuracy": 0.8125,
+  "invalid_cases": 3,
+  "invalid_reviewed": 2,
+  "invocation_attempts": 8,
+  "model_id": "amazon.nova-micro-v1:0",
+  "model_responses": 8,
+  "ocr_verified": false,
+  "passed": 6,
+  "positive_cases": 5,
+  "positive_exact_matches": 4,
+  "prompt_sha256": "006679b57aed80d2b858400bc13ebbd4ed23c6b4d77ae11474ef7e10ce91c6e5",
+  "region": "us-east-1",
+  "scope": "live_bedrock_text_extraction_local_m2_stage_functions",
+  "skipped_cases": 0,
+  "status": "FAIL",
+  "total": 8,
+  "workflow_retested": false
+}

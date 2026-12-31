@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 — M5 live baseline and source-currency correction (retest pending)
+
+- Owner completed all eight live Nova Micro calls in CloudShell: 6/8 cases,
+  4/5 exact positives, 2/3 expected reviews, 52/64 normalized fields; gate FAIL.
+- Ground currency in explicit, consistent source ISO codes, rejecting the
+  observed false acceptance of invented USD. Clarify the shared extraction
+  prompt to retain every printed line item, including zero-tax invoices.
+- Preserve the original baseline and unchanged fixtures/gates. Four added
+  regressions; 83 offline tests pass in unittest and pytest. Revised live
+  evaluation and native worker redeployment are not yet verified.
+
 ## 0.3.1 — M5 extraction evaluation (live acceptance pending)
 
 - Add eight synthetic invoice fixtures and exact normalized field scoring

@@ -16,7 +16,7 @@ from worker import Services, claim, normalize, extract, validate, review, failur
 CANDIDATE={"vendor":"Test","invoice_number":"T-001","invoice_date":"2026-01-01","currency":"USD",
            "line_items":[{"description":"Paper","quantity":"2","unit_price":"12.50","amount":"25.00"}],
            "subtotal":"25.00","tax":"2.50","total":"27.50"}
-SOURCE="Subtotal: 25.00\nTax: 2.50\nTotal: 27.50\n"
+SOURCE="Currency: USD\nSubtotal: 25.00\nTax: 2.50\nTotal: 27.50\n"
 
 
 class AwsError(Exception):
@@ -136,7 +136,26 @@ class M2Test(unittest.TestCase):
     def test_wrong_total(self):
         bad={**CANDIDATE,"total":"99.00"}
         with self.assertRaisesRegex(InvalidDocument,"TOTAL_ARITHMETIC"):
-            validate_invoice(bad,"")
+            validate_invoice(bad,"Currency: USD\n")
+
+    def test_currency_requires_explicit_consistent_source_evidence(self):
+        for source in (SOURCE.replace("Currency: USD\n", ""),
+                       SOURCE.replace("Currency: USD", "Currency: EUR"),
+                       SOURCE.replace("Total: 27.50", "Total: EUR 27.50"),
+                       SOURCE.replace("Currency: USD", "Note: use USD"),
+                       SOURCE.replace("Currency: USD", "Currency: $")):
+            with self.subTest(source=source), self.assertRaisesRegex(InvalidDocument, "SCHEMA_CURRENCY"):
+                validate_invoice(CANDIDATE, source)
+        for source in ("currency: usd\nTotal: 27.50\n", "Total: USD 27.50\n", "Total: 27.50 USD\n"):
+            with self.subTest(source=source):
+                self.assertEqual(validate_invoice(CANDIDATE, source)["currency"], "USD")
+
+    def test_fabricated_currency_routes_to_review_without_publication(self):
+        state=self.claimed(raw=SOURCE.replace("Currency: USD\n", "").encode())
+        outcome=self.full(state)
+        self.assertEqual(outcome, {"status":"REVIEW_REQUIRED", "reason":"SCHEMA_CURRENCY"})
+        self.assertEqual(review(state, self.svc)["status"], "REVIEW_REQUIRED")
+        self.assertFalse(any(k.startswith("validated/") for k in self.s3.objects))
 
     def test_silent_model_correction_caught(self):
         with self.assertRaisesRegex(InvalidDocument,"SOURCE_AMOUNT_MISMATCH"):

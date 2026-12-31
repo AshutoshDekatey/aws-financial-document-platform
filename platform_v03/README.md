@@ -20,7 +20,7 @@ implementations remain intact.
 | M2 ([live verified — text-only; Textract blocked](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 ([live verified — text-only](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 ([live verified — text-only](m4/README.md)) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
-| M5 ([implemented — live eval pending](m5/README.md)) | Bedrock extraction evaluation, golden fixtures, field-level accuracy | Five exact positive cases and three reason-specific invalid cases; no deployment |
+| M5 ([live baseline 6/8 — revised eval pending](m5/README.md)) | Bedrock extraction evaluation, golden fixtures, field-level accuracy | Five exact positive cases and three reason-specific invalid cases; no deployment |
 
 The verified text-only flow (optional, unverified OCR shown as a dashed branch):
 ```mermaid
