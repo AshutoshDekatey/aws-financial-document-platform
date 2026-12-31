@@ -8,9 +8,9 @@ customer documents.
 This is a distinct Terraform implementation; the earlier SAM v0.1 and v0.2
 implementations remain intact.
 
-**Completed: all four milestones live-verified in AWS, text-only scope (2026-12-31).** Native Textract is implemented but not verified. GitHub Actions Python/Terraform checks passed; delivery is owner-approved.
+**Completed: M1–M4 live-verified in AWS, text-only scope, and M5 passed the separate live Bedrock extraction benchmark (2026-12-31).** Native Textract is implemented but not verified. GitHub Actions Python/Terraform checks passed; delivery is owner-approved.
 
-[Start here: ELI5 end-to-end walkthrough](ELI5.md) · [Final M4 live evidence](evidence/m4.md)
+[Start here: ELI5 end-to-end walkthrough](ELI5.md) · [Final M4 live evidence](evidence/m4.md) · [M5 live evidence](evidence/m5-live-pass.json)
 
 ## Roadmap and gates
 
@@ -20,7 +20,7 @@ implementations remain intact.
 | M2 ([live verified — text-only; Textract blocked](m2/README.md)) | EventBridge, Step Functions, Textract, Bedrock, DynamoDB, SQS | Automatic trigger, live extraction, validation, duplicate/review routing |
 | M3 ([live verified — text-only](m3/README.md)) | Glue PySpark, Glue bookmarks, Data Catalog, Athena, API Gateway | Incremental Parquet/SQL, status API, replay |
 | M4 ([live verified — text-only](m4/README.md)) | CloudWatch, CI/CD, recovery, teardown | Metrics/alarms, delivery checks, fault recovery, cleanup audit |
-| M5 ([live baseline 6/8 — revised eval pending](m5/README.md)) | Bedrock extraction evaluation, golden fixtures, field-level accuracy | Five exact positive cases and three reason-specific invalid cases; no deployment |
+| M5 ([live eval PASS — 8/8](m5/README.md)) | Bedrock extraction evaluation, golden fixtures, field-level accuracy | Five exact positive cases (64/64 fields) and three reason-specific invalid cases; no deployment |
 
 The verified text-only flow (optional, unverified OCR shown as a dashed branch):
 ```mermaid
@@ -52,6 +52,10 @@ M1 deliberately uses a direct synchronous Lambda invocation; its acceptance rece
 ## M4: live verified
 
 [Operational reliability runbook](m4/README.md): fail a real Glue run after partial publication, prove the effective checkpoint by exact source selection, recover without a reset, reconcile Athena, and verify real CloudWatch metrics and alarms. GitHub Actions runs credential-free checks; deployment is still owner-approved. Live recovery, acceptance and all 16 cleanup checks passed; 44 Terraform resources destroyed. See [M4 evidence](evidence/m4.md).
+
+## M5: live extraction quality verified
+
+[Evaluation runbook](m5/README.md): owner invoked real Bedrock Nova Micro from AWS CloudShell and ran the shared M2 stage functions locally against eight synthetic invoices. The unchanged dataset improved from 6/8 to 8/8 after prompt and source-currency validation corrections. All five positives matched every normalized field (64/64); all three negatives reached review for the intended reason. [Baseline](evidence/m5-live-baseline.json) · [Final evidence](evidence/m5-live-pass.json). This was not a repeat of native AWS integration acceptance, and OCR remains unverified.
 
 ## M1: run from WSL
 

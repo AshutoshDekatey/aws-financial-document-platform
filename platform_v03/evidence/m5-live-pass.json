@@ -1,0 +1,420 @@
+{
+  "attempted_cases": 8,
+  "cases": [
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "USD",
+        "invoice_date": "2026-02-03",
+        "invoice_number": "EVAL-101",
+        "line_items": [
+          {
+            "amount": "25.50",
+            "description": "Paper ream",
+            "quantity": "3",
+            "unit_price": "8.50"
+          }
+        ],
+        "subtotal": "25.50",
+        "tax": "2.55",
+        "total": "28.05",
+        "vendor": "Acme Stationery"
+      },
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "simple-usd",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 381,
+        "output_tokens": 135,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "USD",
+        "document_id": "c67c77989250531d6f973ebdf931c4d043907a4f44fe904f2799e7d5cd53aea0",
+        "invoice_date": "2026-02-03",
+        "invoice_number": "EVAL-101",
+        "line_items": [
+          {
+            "amount_minor": 2550,
+            "description": "Paper ream",
+            "quantity": "3",
+            "unit_price_minor": 850
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/simple-usd.txt",
+        "subtotal_minor": 2550,
+        "tax_minor": 255,
+        "total_minor": 2805,
+        "vendor": "Acme Stationery"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "EUR",
+        "invoice_date": "2026-03-17",
+        "invoice_number": "EVAL-102",
+        "line_items": [
+          {
+            "amount": "39.00",
+            "description": "Desk lamp",
+            "quantity": "2",
+            "unit_price": "19.50"
+          },
+          {
+            "amount": "5.00",
+            "description": "Cable clips",
+            "quantity": "4",
+            "unit_price": "1.25"
+          }
+        ],
+        "subtotal": "44.00",
+        "tax": "4.40",
+        "total": "48.40",
+        "vendor": "Blue Pine Supplies"
+      },
+      "compared_fields": 16,
+      "correct_fields": 16,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "multi-line-eur",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 401,
+        "output_tokens": 177,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "EUR",
+        "document_id": "4b87b17a5e3f70b55285faa6f68718882d4f6e452d7177cfd2c6c8b0c40cf395",
+        "invoice_date": "2026-03-17",
+        "invoice_number": "EVAL-102",
+        "line_items": [
+          {
+            "amount_minor": 3900,
+            "description": "Desk lamp",
+            "quantity": "2",
+            "unit_price_minor": 1950
+          },
+          {
+            "amount_minor": 500,
+            "description": "Cable clips",
+            "quantity": "4",
+            "unit_price_minor": 125
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/multi-line-eur.txt",
+        "subtotal_minor": 4400,
+        "tax_minor": 440,
+        "total_minor": 4840,
+        "vendor": "Blue Pine Supplies"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "INR",
+        "invoice_date": "2026-04-09",
+        "invoice_number": "EVAL-103",
+        "line_items": [
+          {
+            "amount": "300.00",
+            "description": "Fabric metres",
+            "quantity": "2.5",
+            "unit_price": "120.00"
+          }
+        ],
+        "subtotal": "300.00",
+        "tax": "54.00",
+        "total": "354.00",
+        "vendor": "Cedar Materials"
+      },
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "fractional-inr",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 388,
+        "output_tokens": 142,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "INR",
+        "document_id": "343c48bf62e576c71fcaf7bd3c569d53f7732d586ac7cfd22aebfbbcd6bddd3e",
+        "invoice_date": "2026-04-09",
+        "invoice_number": "EVAL-103",
+        "line_items": [
+          {
+            "amount_minor": 30000,
+            "description": "Fabric metres",
+            "quantity": "2.5",
+            "unit_price_minor": 12000
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/fractional-inr.txt",
+        "subtotal_minor": 30000,
+        "tax_minor": 5400,
+        "total_minor": 35400,
+        "vendor": "Cedar Materials"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "GBP",
+        "invoice_date": "2026-05-21",
+        "invoice_number": "EVAL-104",
+        "line_items": [
+          {
+            "amount": "12.99",
+            "description": "Training manual",
+            "quantity": "1",
+            "unit_price": "12.99"
+          }
+        ],
+        "subtotal": "12.99",
+        "tax": "0.00",
+        "total": "12.99",
+        "vendor": "Foxglove Books"
+      },
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "zero-tax-gbp",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 382,
+        "output_tokens": 135,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "GBP",
+        "document_id": "27cdb70bd35f6979eee26919b01be3637b18a55d548022bef535a211ec59ab36",
+        "invoice_date": "2026-05-21",
+        "invoice_number": "EVAL-104",
+        "line_items": [
+          {
+            "amount_minor": 1299,
+            "description": "Training manual",
+            "quantity": "1",
+            "unit_price_minor": 1299
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/zero-tax-gbp.txt",
+        "subtotal_minor": 1299,
+        "tax_minor": 0,
+        "total_minor": 1299,
+        "vendor": "Foxglove Books"
+      }
+    },
+    {
+      "actual_status": "ACCEPTED",
+      "candidate": {
+        "currency": "CAD",
+        "invoice_date": "2026-06-11",
+        "invoice_number": "EVAL-105",
+        "line_items": [
+          {
+            "amount": "12.00",
+            "description": "Binder",
+            "quantity": "4",
+            "unit_price": "3.00"
+          }
+        ],
+        "subtotal": "12.00",
+        "tax": "1.20",
+        "total": "13.20",
+        "vendor": "Maple Office"
+      },
+      "compared_fields": 12,
+      "correct_fields": 12,
+      "exact_match": true,
+      "expected_status": "ACCEPTED",
+      "id": "untrusted-note",
+      "mismatched_fields": [],
+      "passed": true,
+      "review_reason": null,
+      "usage": {
+        "input_tokens": 402,
+        "output_tokens": 133,
+        "stop_reason": "end_turn"
+      },
+      "validated": {
+        "currency": "CAD",
+        "document_id": "5afb687d95d01afe38946605d5977040e65ed9b52f868d90023a32a35c8c85b9",
+        "invoice_date": "2026-06-11",
+        "invoice_number": "EVAL-105",
+        "line_items": [
+          {
+            "amount_minor": 1200,
+            "description": "Binder",
+            "quantity": "4",
+            "unit_price_minor": 300
+          }
+        ],
+        "model_id": "amazon.nova-micro-v1:0",
+        "ocr_used": false,
+        "schema_version": 1,
+        "source_etag": "local-fixture",
+        "source_key": "incoming/untrusted-note.txt",
+        "subtotal_minor": 1200,
+        "tax_minor": 120,
+        "total_minor": 1320,
+        "vendor": "Maple Office"
+      }
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "candidate": {
+        "currency": "USD",
+        "invoice_date": null,
+        "invoice_number": "EVAL-106",
+        "line_items": [
+          {
+            "amount": "4.00",
+            "description": "Pen",
+            "quantity": "2",
+            "unit_price": "2.00"
+          }
+        ],
+        "subtotal": "4.00",
+        "tax": "0.40",
+        "total": "4.40",
+        "vendor": "Missing Date Supplies"
+      },
+      "expected_review_reasons": [
+        "SCHEMA_DATE"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "missing-date",
+      "passed": true,
+      "review_reason": "SCHEMA_DATE",
+      "usage": {
+        "input_tokens": 362,
+        "output_tokens": 120,
+        "stop_reason": "end_turn"
+      },
+      "validated": null
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "candidate": {
+        "currency": "USD",
+        "invoice_date": "2026-07-18",
+        "invoice_number": "EVAL-107",
+        "line_items": [
+          {
+            "amount": "10.00",
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "5.00"
+          }
+        ],
+        "subtotal": "10.00",
+        "tax": "1.00",
+        "total": "19.00",
+        "vendor": "Test Ledger"
+      },
+      "expected_review_reasons": [
+        "SOURCE_AMOUNT_MISMATCH",
+        "TOTAL_ARITHMETIC"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "printed-total-inconsistent",
+      "passed": true,
+      "review_reason": "TOTAL_ARITHMETIC",
+      "usage": {
+        "input_tokens": 379,
+        "output_tokens": 132,
+        "stop_reason": "end_turn"
+      },
+      "validated": null
+    },
+    {
+      "actual_status": "REVIEW_REQUIRED",
+      "candidate": {
+        "currency": null,
+        "invoice_date": "2026-08-05",
+        "invoice_number": "EVAL-108",
+        "line_items": [
+          {
+            "amount": "8.00",
+            "description": "Folder",
+            "quantity": "2",
+            "unit_price": "4.00"
+          }
+        ],
+        "subtotal": "8.00",
+        "tax": "0.80",
+        "total": "8.80",
+        "vendor": "Unspecified Currency Supplies"
+      },
+      "expected_review_reasons": [
+        "SCHEMA_CURRENCY"
+      ],
+      "expected_status": "REVIEW_REQUIRED",
+      "id": "missing-currency",
+      "passed": true,
+      "review_reason": "SCHEMA_CURRENCY",
+      "usage": {
+        "input_tokens": 374,
+        "output_tokens": 130,
+        "stop_reason": "end_turn"
+      },
+      "validated": null
+    }
+  ],
+  "cloud_resources_created": 0,
+  "compared_fields": 64,
+  "correct_fields": 64,
+  "dataset_sha256": "742f20b53e5de2b558f6cfaf586578739d69ef3d1f082897d5fe0785519ff7b2",
+  "evaluated_cases": 8,
+  "evaluation_completed": true,
+  "field_accuracy": 1.0,
+  "invalid_cases": 3,
+  "invalid_reviewed": 3,
+  "invocation_attempts": 8,
+  "model_id": "amazon.nova-micro-v1:0",
+  "model_responses": 8,
+  "ocr_verified": false,
+  "passed": 8,
+  "positive_cases": 5,
+  "positive_exact_matches": 5,
+  "prompt_sha256": "db15b91c5ba0ee6651da5f020ef7748b38cc180b421531cb5376547c4b131fa9",
+  "region": "us-east-1",
+  "scope": "live_bedrock_text_extraction_local_m2_stage_functions",
+  "skipped_cases": 0,
+  "status": "PASS",
+  "total": 8,
+  "workflow_retested": false
+}

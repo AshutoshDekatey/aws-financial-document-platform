@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 — M5 live acceptance passed (2026-12-31)
+
+- Owner completed the revised live Nova Micro benchmark in AWS CloudShell: 8/8 cases, 5/5 exact positive documents, 64/64 normalized fields, and 3/3 reason-specific invalid reviews.
+- Retained the unchanged fixture dataset, revised prompt fingerprint, original failing baseline, and full synthetic passing report. Offline replay of the supplied model responses reproduced all scoring and stage outputs.
+- M1–M4 remain independently live-verified in text-only scope on the earlier worker; M5 did not provision resources, redeploy the corrected Lambda, retest the full workflow or verify OCR.
+
 ## 0.3.2 — M5 live baseline and source-currency correction (retest pending)
 
 - Owner completed all eight live Nova Micro calls in CloudShell: 6/8 cases,

@@ -1,6 +1,6 @@
 # M5 — Bedrock extraction quality evaluation
 
-**Status: completed first live benchmark in CloudShell (6/8, gate FAIL); targeted correction offline-tested, revised live acceptance pending.** M1–M4
+**Status: PASS — owner verified 8/8 cases and 64/64 normalized fields in AWS CloudShell on 2026-12-31, after correction of the 6/8 baseline.** M1–M4
 are independently live-verified in text-only mode on the earlier implementation. The
 M5 correction changes the shared M2 prompt and currency validator, not Terraform.
 The revised worker has not yet been redeployed or end-to-end retested.
@@ -114,7 +114,7 @@ The runner now performs zero-inference diagnostics, uses explicit CLI
 arguments, distinguishes attempts from model responses, preserves a bounded
 diagnostic and stops at the first operational error. The extraction prompt,
 fixtures and scoring criteria are unchanged. 79 platform tests passed in
-both unittest and pytest; corrected live verification remains pending.
+both unittest and pytest at that intermediate revision; the subsequent baseline and passing retest are documented below.
 
 
 ## First completed live benchmark and correction
@@ -146,7 +146,44 @@ All 83 platform tests passed under unittest and pytest, and the fixture
 preflight passed with zero live calls. The revised prompt hash is
 `db15b91c5ba0ee6651da5f020ef7748b38cc180b421531cb5376547c4b131fa9`.
 The original prompt hash and the unchanged dataset hash are in the baseline
-report. A new live run is required to establish whether the revised prompt
-fixes the missing line item; the deterministic currency check is not dependent
+report. The subsequent live retest (below) confirmed that the revised prompt retained the missing line item. The deterministic currency check is not dependent
 on model compliance. No new AWS infrastructure, OCR or end-to-end workflow
 verification is claimed.
+
+## Revised live acceptance — PASS (2026-12-31)
+
+The owner ran the revised benchmark on commit
+`d2788f803c02b594d0377d3f2d1c5082d3e6a231` from AWS CloudShell. Eight
+live Bedrock Nova Micro responses, with no new infrastructure, completed
+the unchanged benchmark.
+
+| Gate | Original baseline | Revised live run |
+|---|---:|---:|
+| Cases passed | 6/8 | 8/8 |
+| Exact positives | 4/5 | 5/5 |
+| Scored normalized fields | 52/64 | 64/64 |
+| Field-level accuracy | 81.25% | 100% |
+| Expected invalid reviews | 2/3 | 3/3 |
+| Overall | FAIL | PASS |
+
+The previously omitted GBP item was extracted correctly. The model returned
+null for missing currency and the validator returned SCHEMA_CURRENCY.
+The other intentionally invalid cases produced SCHEMA_DATE and
+TOTAL_ARITHMETIC. Input/output usage: 3,069 / 1,104 tokens respectively.
+
+[Full synthetic results](../evidence/m5-live-pass.json) contain the actual
+owner-supplied parsed model candidates and normalized stage outputs, not
+a simulated live run. The pasted transcript omitted only the final closing
+JSON brace; that delimiter was restored to parse it. The dataset and prompt
+hashes matched the revised checkout. Replaying the eight recorded responses
+offline through the same evaluation suite reproduced every case result,
+normalized record, usage count and scoring field. This replay made no AWS
+calls and does not independently authenticate the API responses.
+
+The dataset is a small curated development benchmark, reused for prompt
+iteration, not a held-out or representative production evaluation. The
+100% field result is limited to its five positives. This run does not establish
+general extraction accuracy, OCR quality, arbitrary field grounding, or
+native integration reliability of the revised Lambda: M1–M4 were separately
+verified on the earlier worker. No full workflow redeployment or retest was
+performed for M5.

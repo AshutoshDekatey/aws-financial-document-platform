@@ -1,7 +1,7 @@
 # AWS Cloud-Native Data & AI Platform — ELI5 engineering guide
 
 **Status:** all four planned milestones passed real AWS acceptance and
-teardown in us-east-1, within the text-only scope (2026-12-31).
+teardown in us-east-1, within the text-only scope (2026-12-31). M5 separately passed the live Bedrock extraction benchmark (8/8 synthetic cases).
 [Final evidence](evidence/m4.md) · [Runbook](README.md) ·
 [Operational acceptance](m4/README.md)
 
@@ -484,6 +484,20 @@ prompt eight synthetic documents with known answers. Five must match every
 expected field, including all line items; three intentionally invalid inputs
 must fail for the expected validation reason. This is deterministic comparison
 against labels rather than another LLM judging an answer. The owner can run it
-from WSL using at most eight live model calls, no deployment or cleanup.
-The [M5 guide](m5/README.md) explains the gates and exact commands. Offline
-verification passed; live scores remain pending.
+from WSL or AWS CloudShell using at most eight live model calls, no deployment
+or cleanup.
+
+The first completed live run passed six out of eight. The model forgot the
+only line item on a zero-tax invoice, and invented USD on another invoice
+that had no currency at all. The first was caught by the validator; the
+second initially slipped through. We changed the shared prompt to retain
+every printed item and added a Python check requiring explicit, consistent
+currency evidence in the source. The same benchmark then passed eight out
+of eight, including 64/64 normalized fields across five valid documents and
+correct review reasons for all three invalid documents.
+
+The [M5 guide](m5/README.md) explains the gates and exact commands; the
+[passing report](evidence/m5-live-pass.json) preserves the synthetic responses.
+This is a small development dataset, not general-purpose 100% accuracy.
+Live extraction and local validation were verified; the revised worker was
+not redeployed, and Textract remains unverified.
